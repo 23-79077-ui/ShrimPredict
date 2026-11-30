@@ -3406,7 +3406,7 @@ export default function DiseaseScanPage() {
 
           <button type="button" className="btn btn-tri-navy btn-sm fw-bold" onClick={() => openBulkReport('all')}>
 
-            {t('diseaseScan.bulkReport.allButton', 'Submit All Today’s Scans')}
+            {t('diseaseScan.bulkReport.allButton', 'Submit Reports')}
 
           </button>
 
@@ -3514,95 +3514,133 @@ export default function DiseaseScanPage() {
 
                 </div>
 
-                <div className="d-flex flex-column gap-3">
+                <div className="table-responsive border rounded-3" style={{ maxHeight: 420, overflowY: 'auto', borderColor: '#E2E8F0' }}>
 
-                  {bulkReportScans.map((scan, index) => {
+                  <table className="table table-hover align-middle mb-0">
 
-                    const scanStatus = scan.health_status || scan.status || 'Uncertain';
+                    <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
 
-                    const isHealthy = String(scanStatus).toLowerCase() === 'healthy'
+                      <tr>
 
-                      || String(scan.disease_name || '').toLowerCase().includes('healthy');
+                        <th className="ps-3 py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Sample</th>
 
-                    const imageUrl = getDiseaseScanImageUrl(scan.image_path);
+                        <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Image</th>
 
-                    return (
+                        <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Pond &amp; Time</th>
 
-                      <article key={scan.id} className="border rounded-4 p-3">
+                        <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Status</th>
 
-                        <div className="row g-3 align-items-center">
+                        <th className="py-2.5 pe-3 text-uppercase extra-small fw-bold text-muted border-0">Diagnosis &amp; Notes</th>
 
-                          <div className="col-12 col-sm-4 col-md-3">
+                      </tr>
 
-                            {imageUrl ? (
+                    </thead>
 
-                              <img
+                    <tbody>
 
-                                src={imageUrl}
+                      {bulkReportScans.map((scan, index) => {
 
-                                alt={`${t('diseaseScan.bulkReport.scanNumber', 'Shrimp scan')} ${index + 1}`}
+                        const scanStatus = scan.health_status || scan.status || 'Uncertain';
 
-                                className="rounded-3 border w-100"
+                        const isHealthy = String(scanStatus).toLowerCase() === 'healthy'
 
-                                style={{ height: 150, objectFit: 'cover' }}
+                          || String(scan.disease_name || '').toLowerCase().includes('healthy');
 
-                                onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
+                        const imageUrl = getDiseaseScanImageUrl(scan.image_path);
 
-                              />
+                        return (
 
-                            ) : (
+                          <tr key={scan.id}>
 
-                              <div className="rounded-3 border bg-light d-flex align-items-center justify-content-center text-muted small" style={{ height: 150 }}>
-
-                                {t('diseaseScan.bulkReport.noImage', 'No saved scan image')}
-
-                              </div>
-
-                            )}
-
-                          </div>
-
-                          <div className="col">
-
-                            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <td className="ps-3 fw-bold text-nowrap">
 
                               <span className="badge rounded-pill text-bg-dark">
 
-                                {t('diseaseScan.bulkReport.shrimpNumber', 'Shrimp')} {index + 1}
+                                {t('diseaseScan.bulkReport.shrimpNumber', 'Sample')} {index + 1}
 
                               </span>
+
+                            </td>
+
+                            <td>
+
+                              {imageUrl ? (
+
+                                <img
+
+                                  src={imageUrl}
+
+                                  alt={`${t('diseaseScan.bulkReport.scanNumber', 'Sample')} ${index + 1}`}
+
+                                  className="rounded-3 border"
+
+                                  style={{ width: 64, height: 48, objectFit: 'cover' }}
+
+                                  onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
+
+                                />
+
+                              ) : (
+
+                                <div className="rounded-3 border bg-light d-flex align-items-center justify-content-center text-muted extra-small" style={{ width: 64, height: 48 }}>
+
+                                  {t('diseaseScan.bulkReport.noImage', 'No image')}
+
+                                </div>
+
+                              )}
+
+                            </td>
+
+                            <td>
+
+                              <div className="fw-bold small" style={{ color: '#FC563C' }}>
+
+                                {scan.pond_name || t('diseaseScan.report.assignedPond', 'Assigned Pond')}
+
+                              </div>
+
+                              <div className="extra-small text-muted">{formatScanDateTime(scan.created_at, isFilipino)}</div>
+
+                            </td>
+
+                            <td>
 
                               <span className={`badge rounded-pill ${isHealthy ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}`}>
 
-                                {t('diseaseScan.bulkReport.status', 'Status')}: {t(`diseaseScan.result.status.${String(scanStatus).toLowerCase().replace(/\s+/g, '-')}`, scanStatus)}
+                                {t(`diseaseScan.result.status.${String(scanStatus).toLowerCase().replace(/\s+/g, '-')}`, scanStatus)}
 
                               </span>
 
-                            </div>
+                            </td>
 
-                            <h6 className="fw-bold mb-1">{scan.disease_name || t('diseaseScan.result.diagnosisNeedsReview', 'Needs Review')}</h6>
+                            <td className="pe-3">
 
-                            <div className="small text-muted mb-1">
+                              <div className="fw-bold small text-dark">{scan.disease_name || t('diseaseScan.result.diagnosisNeedsReview', 'Needs Review')}</div>
 
-                              {t('diseaseScan.report.pond', 'Pond')}: {scan.pond_name || t('diseaseScan.report.assignedPond', 'Assigned Pond')}
+                              {scan.description && (
 
-                            </div>
+                                <div className="extra-small text-secondary">
 
-                            <div className="small text-muted mb-2">{formatScanDateTime(scan.created_at, isFilipino)}</div>
+                                  {String(scan.description).replace(/\s*\(?\d+(?:\.\d+)?\s*%\s*confidence\)?\.?/gi, '').trim()}
 
-                            {scan.description && <p className="small text-secondary mb-0">{String(scan.description).replace(/\s*\(?\d+(?:\.\d+)?\s*%\s*confidence\)?\.?/gi, '').trim()}</p>}
+                                </div>
 
-                            {scan.submitError && <p className="small text-danger fw-semibold mb-0 mt-2">{scan.submitError}</p>}
+                              )}
 
-                          </div>
+                              {scan.submitError && <div className="extra-small text-danger fw-semibold mt-1">{scan.submitError}</div>}
 
-                        </div>
+                            </td>
 
-                      </article>
+                          </tr>
 
-                    );
+                        );
 
-                  })}
+                      })}
+
+                    </tbody>
+
+                  </table>
 
                 </div>
 

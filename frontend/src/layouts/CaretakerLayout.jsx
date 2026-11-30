@@ -300,6 +300,94 @@ export default function CaretakerLayout() {
     };
   }, [user?.id]);
 
+  // Ring / chime for Caretaker when a scheduled feeding task slot becomes due and unlogged
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const FEEDING_SCHEDULE = [
+      { slot: '6:00 AM', hour: 6 },
+      { slot: '9:00 AM', hour: 9 },
+      { slot: '12:00 PM', hour: 12 },
+      { slot: '3:00 PM', hour: 15 },
+      { slot: '6:00 PM', hour: 18 },
+    ];
+
+    const normSlot = (val) => String(val || '').trim().toUpperCase().replace(/\s+/g, ' ');
+
+    const checkDueFeedingTaskChime = async () => {
+      try {
+        const now = new Date();
+        const nowHour = now.getHours();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        // Find the latest scheduled slot that has already arrived today
+        const dueSlots = FEEDING_SCHEDULE.filter((s) => nowHour >= s.hour);
+        if (dueSlots.length === 0) return;
+
+        const [pondsRes, feedRes] = await Promise.all([
+          api.get('/ponds.php'),
+          api.get('/feeding_records.php'),
+        ]);
+
+        const pondsList = Array.isArray(pondsRes.data?.ponds) ? pondsRes.data.ponds : [];
+        const recordsList = Array.isArray(feedRes.data?.records) ? feedRes.data.records : [];
+
+        const caretakerName = String(user?.full_name || user?.username || '').trim().toLowerCase();
+        const myActivePonds = pondsList.filter((p) => {
+          const op = String(p.operational_status || '').toLowerCase();
+          const st = String(p.harvest_readiness_status || '').toLowerCase();
+          if (op.includes('harvest') || op === 'resting' || st === 'ready to harvest') return false;
+          if (!caretakerName) return true;
+          const assigned = String(p.assigned_caretaker_name || '').trim().toLowerCase();
+          return !assigned || assigned === caretakerName;
+        });
+
+        if (myActivePonds.length === 0) return;
+
+        const latestDue = dueSlots[dueSlots.length - 1];
+        const pondsNeedingFeed = myActivePonds.filter((pond) => {
+          const loggedToday = new Set(
+            recordsList
+              .filter((r) => String(r.pond_id) === String(pond.id) && String(r.record_date || r.created_at || '').slice(0, 10) === todayStr)
+              .map((r) => normSlot(r.feeding_time))
+          );
+          return !loggedToday.has(normSlot(latestDue.slot));
+        });
+
+        if (pondsNeedingFeed.length === 0) return;
+
+        const chimeKey = `shrim_feeding_task_chimed_${user.id}_${todayStr}_${latestDue.slot}`;
+        if (localStorage.getItem(chimeKey)) return;
+        localStorage.setItem(chimeKey, '1');
+
+        const soundPref = localStorage.getItem('caretaker_sound_alerts');
+        if (soundPref !== 'OFF') {
+          playNotificationSound();
+        }
+
+        const pondNames = pondsNeedingFeed.map((p) => p.pond_name || `Pond #${p.id}`).slice(0, 3).join(', ');
+        window.dispatchEvent(new CustomEvent('shrim-show-live-alert', {
+          detail: {
+            title: `Feeding Task Due (${latestDue.slot})`,
+            tag: `Pending: ${pondNames}`,
+            action_type: 'feeding_reminder',
+            pond_name: pondNames,
+          },
+        }));
+      } catch {
+        // Silently ignore background check errors
+      }
+    };
+
+    checkDueFeedingTaskChime();
+    const timer = setInterval(checkDueFeedingTaskChime, 30000);
+    window.addEventListener('shrim-feed-updated', checkDueFeedingTaskChime);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('shrim-feed-updated', checkDueFeedingTaskChime);
+    };
+  }, [user?.id, user?.full_name, user?.username]);
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (bellRef.current && !bellRef.current.contains(e.target)) {

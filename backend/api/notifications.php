@@ -121,6 +121,12 @@ if ($method === 'GET') {
         $stmt = $conn->prepare($query);
         $stmt->execute($params);
         $notifications = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($notifications as &$notifRow) {
+            if (!empty($notifRow['message'])) {
+                $notifRow['message'] = preg_replace('/\s+using\s+Consensus[^.]*?(?=\s+with\s+\d)/i', '', $notifRow['message']);
+            }
+        }
+        unset($notifRow);
 
         // Calculate summary counts
         if ($userId > 0) {

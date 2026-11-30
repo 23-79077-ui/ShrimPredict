@@ -1164,14 +1164,6 @@ export default function AdminDashboard() {
               const val = isHorizontal ? context.parsed.x : context.parsed.y;
               return ` ${labelName}: ${val} kg`;
             },
-            footer: (items) => {
-              if (!items || items.length === 0) return '';
-              const sum = items.reduce((acc, curr) => {
-                const val = isHorizontal ? curr.parsed.x : curr.parsed.y;
-                return acc + (val || 0);
-              }, 0);
-              return `Total: ${sum.toFixed(1)} kg`;
-            },
           },
         },
       },
@@ -2513,13 +2505,13 @@ export default function AdminDashboard() {
                         className="extra-small text-uppercase fw-bold d-block mb-1 tracking-wider"
                         style={{ color: '#64748B', fontSize: '0.73rem' }}
                       >
-                        {t('TOTAL FEED MASS')}
+                        {t('FEED MASS')}
                       </span>
                       <div className="fw-extrabold text-dark" style={{ fontSize: '1.75rem', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
                         {totalFilteredFeedKg.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg
                       </div>
                       <span className="extra-small d-block text-muted mt-1" style={{ fontSize: '0.78rem' }}>
-                        {Math.round(totalFilteredFeedKg * 1000).toLocaleString()} {t('g total')}
+                        {Math.round(totalFilteredFeedKg * 1000).toLocaleString()} {t('g')}
                       </span>
                     </div>
                   </div>

@@ -27,8 +27,9 @@ function callShrimpCountApi($imagePath) {
         ?: (defined('FLASK_SHRIMP_COUNT_URL') ? FLASK_SHRIMP_COUNT_URL
         : ($GLOBALS['FLASK_SHRIMP_COUNT_URL'] ?? ($GLOBALS['FLASK_URL'] ?? (defined('FLASK_BASE_URL') ? FLASK_BASE_URL . '/count' : 'http://127.0.0.1:5001/count'))));
 
+    $aiUrl = preg_replace('#/predict/count$#i', '/count', $aiUrl);
     if (!preg_match('#/(count|detect-preview)$#i', $aiUrl)) {
-        $aiUrl = rtrim($aiUrl, '/') . '/count';
+        $aiUrl = preg_replace('#/(predict|scan)$#i', '', rtrim($aiUrl, '/')) . '/count';
     }
 
     if (!function_exists('curl_init')) {
@@ -380,7 +381,7 @@ try {
     ]);
 
     $reportId = $conn->lastInsertId();
-    $notifMsg = "{$caretakerName} scanned for disease: {$diseaseName} ({$healthStatus}) using {$modelUsed} with {$confidenceScore}% confidence.";
+    $notifMsg = "{$caretakerName} scanned for disease: {$diseaseName} ({$healthStatus}) with {$confidenceScore}% confidence.";
     createNotification($conn, 'Disease Scan Submitted', $notifMsg, $caretakerName, 'disease_scan', $pondName, $userId, $reportId);
 
     // Trigger real-time alert entry in alerts table when High or Medium risk disease is detected

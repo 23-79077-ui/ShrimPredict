@@ -260,6 +260,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' || $_SERVER['REQUEST_METHOD'] === 'PUT
         exit;
     }
 
+    // Stop feeding records if pond is already Ready to Harvest / Harvesting / Harvested
+    if (!$isUpdate) {
+        try {
+            $harvestCheckStmt = $conn->prepare('SELECT pond_name, status, operational_status, total_feed_kg, shrimp_weight_g FROM ponds WHERE id = :p LIMIT 1');
+            $harvestCheckStmt->execute([':p' => $pondId]);
+            $pondRow = $harvestCheckStmt->fetch(PDO::FETCH_ASSOC);
+            if ($pondRow) {
+                $opLower = strtolower(trim((string)($pondRow['operational_status'] ?? '')));
+                $stLower = strtolower(trim((string)($pondRow['status'] ?? '')));
+                $isReadyByMetrics = ((float)($pondRow['total_feed_kg'] ?? 0) >= 15000.0 && (float)($pondRow['shrimp_weight_g'] ?? 0) >= 23.0);
+                if (
+                    in_array($opLower, ['ready to harvest', 'ready for harvest', 'harvesting in progress', 'recently harvested'], true) ||
+                    in_array($stLower, ['ready to harvest', 'harvested'], true) ||
+                    $isReadyByMetrics
+                ) {
+                    http_response_code(400);
+                    echo json_encode([
+                        'success' => false,
+                        'harvest_stopped' => true,
+                        'message' => 'Feeding is stopped because ' . ($pondRow['pond_name'] ?? 'this pond') . ' is already Ready to Harvest.',
+                    ]);
+                    exit;
+                }
+            }
+        } catch (Throwable $e) {}
+    }
+
     // Missed Day Integrity Check:
     // If inserting for today (or future date), verify that previous days in culture cycle were not missed.
     $todayStr = date('Y-m-d');

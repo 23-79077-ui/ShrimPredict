@@ -37,8 +37,10 @@ $flaskUrl = getenv('SHRIMP_AI_COUNT_URL')
     : (defined('FLASK_BASE_URL') ? FLASK_BASE_URL . '/count'
     : ($FLASK_SHRIMP_COUNT_URL ?? ($FLASK_URL ?? ($NGROK_BASE_URL ?? 'http://127.0.0.1:5001/count'))))));
 
+// Normalize URL: Strip trailing /predict or /predict/count if misconfigured
+$flaskUrl = preg_replace('#/predict/count$#i', '/count', $flaskUrl);
 if (!preg_match('#/(count|detect-preview)$#i', $flaskUrl)) {
-    $flaskUrl = rtrim($flaskUrl, '/') . '/count';
+    $flaskUrl = preg_replace('#/(predict|scan)$#i', '', rtrim($flaskUrl, '/')) . '/count';
 }
 
 if (!function_exists('curl_init')) {

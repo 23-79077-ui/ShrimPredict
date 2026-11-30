@@ -1413,9 +1413,10 @@ def health():
 
 
 @app.route("/count", methods=["GET", "POST"])
-
+@app.route("/predict/count", methods=["GET", "POST"])
+@app.route("/api/count", methods=["GET", "POST"])
+@app.route("/api/predict/count", methods=["GET", "POST"])
 @app.route("/detect-preview", methods=["GET", "POST"])
-
 def count_preview_endpoint():
 
     if request.method == "GET":

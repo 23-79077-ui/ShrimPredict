@@ -2760,26 +2760,45 @@ export default function MyPondPage() {
                             Cancel
                           </button>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className={`btn btn-lg w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm ${isLockedByMissedDays ? 'btn-danger' : 'btn-tri-navy'}`}
-                          disabled={submitting || (allSlotsCompleted && !editingRecord) || isLockedByMissedDays}
-                          onClick={handleSubmit}
-                        >
-                          {submitting ? (
-                            'Saving...'
-                          ) : isLockedByMissedDays ? (
-                            <>
-                              <FaLock /> Logs Locked — Complete {missedDaysInfo.firstMissedDate} First
-                            </>
-                          ) : (
-                            <>
-                              <FaPlus /> {isPastDate ? `Save Past Feeding Entry (${todayDateStr} • ${currentForm.feedingTime})` : `Log Feeding for ${selectedPond?.pond_name || 'Selected Pond'} (${currentForm.feedingTime})`}
-                            </>
-                          )}
-                        </button>
-                      )}
+                      ) : (() => {
+                        const opStatus = String(selectedPond?.operational_status || '').toLowerCase();
+                        const pondStatus = String(selectedPond?.status || '').toLowerCase();
+                        const isPondHarvestReady = Boolean(
+                          selectedPond && (
+                            opStatus === 'ready to harvest' ||
+                            opStatus === 'ready for harvest' ||
+                            opStatus === 'harvesting in progress' ||
+                            opStatus === 'recently harvested' ||
+                            pondStatus === 'ready to harvest' ||
+                            pondStatus === 'harvested' ||
+                            (Number(selectedPond.total_feed_kg || 0) >= 15000 && Number(selectedPond.shrimp_weight_g || 0) >= 23.0)
+                          )
+                        );
+                        return (
+                          <button
+                            type="button"
+                            className={`btn btn-lg w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm ${isPondHarvestReady ? 'btn-success' : isLockedByMissedDays ? 'btn-danger' : 'btn-tri-navy'}`}
+                            disabled={submitting || isPondHarvestReady || (allSlotsCompleted && !editingRecord) || isLockedByMissedDays}
+                            onClick={handleSubmit}
+                          >
+                            {submitting ? (
+                              'Saving...'
+                            ) : isPondHarvestReady ? (
+                              <>
+                                <FaCheckCircle /> Feeding Stopped — Pond Ready to Harvest
+                              </>
+                            ) : isLockedByMissedDays ? (
+                              <>
+                                <FaLock /> Logs Locked — Complete {missedDaysInfo.firstMissedDate} First
+                              </>
+                            ) : (
+                              <>
+                                <FaPlus /> {isPastDate ? `Save Past Feeding Entry (${todayDateStr} • ${currentForm.feedingTime})` : `Log Feeding for ${selectedPond?.pond_name || 'Selected Pond'} (${currentForm.feedingTime})`}
+                              </>
+                            )}
+                          </button>
+                        );
+                      })()}
                     </div>
 
                     {/* LOGGED FEEDS LIST FOR SELECTED DATE (With Edit & Delete) */}
@@ -2794,7 +2813,7 @@ export default function MyPondPage() {
                                 className="badge rounded-pill extra-small ms-1"
                                 style={{ backgroundColor: '#FC563C', color: '#FFFFFF' }}
                               >
-                                {todayLogs.length} of 5 Logged
+                                Cumulative Feed ({todayLogs.length}/5)
                               </span>
                             </h6>
                             <small className="text-muted">

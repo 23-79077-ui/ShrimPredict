@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import AdminFilterToolbar from '../../components/AdminFilterToolbar';
 import {
@@ -82,6 +83,7 @@ export default function AlertsPage() {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const [hoveredAlert, setHoveredAlert] = useState(null);
 
   // Active section switcher: 'incidents' (Action Center Alerts) vs 'feed_scans' (Feeding & Scanning Logs)
   const activeSection = searchParams.get('tab') === 'feed_scans' ? 'feed_scans' : 'incidents';
@@ -566,8 +568,8 @@ export default function AlertsPage() {
           <button
             type="button"
             className={`btn px-4 py-2.5 rounded-3 fw-bold d-inline-flex align-items-center gap-2.5 transition-all ${activeSection === 'incidents'
-                ? 'bg-white text-dark shadow-xs border'
-                : 'text-secondary border-0 bg-transparent hover-lift'
+              ? 'bg-white text-dark shadow-xs border'
+              : 'text-secondary border-0 bg-transparent hover-lift'
               }`}
             style={{
               fontSize: '0.92rem',
@@ -587,8 +589,8 @@ export default function AlertsPage() {
           <button
             type="button"
             className={`btn px-4 py-2.5 rounded-3 fw-bold d-inline-flex align-items-center gap-2.5 transition-all ${activeSection === 'feed_scans'
-                ? 'bg-white text-dark shadow-xs border'
-                : 'text-secondary border-0 bg-transparent hover-lift'
+              ? 'bg-white text-dark shadow-xs border'
+              : 'text-secondary border-0 bg-transparent hover-lift'
               }`}
             style={{
               fontSize: '0.92rem',
@@ -871,121 +873,199 @@ export default function AlertsPage() {
                 <p className="small mb-0">{t('All farm alerts match your clean criteria.')}</p>
               </div>
             ) : (
-              /* RESPONSIVE SPACIOUS GRID - CAPPED TO SHOW ~3-4 DATA CARDS WITH IN-PLACE SCROLLING */
-              <div className="admin-scrollable-cards-4items" style={{ maxHeight: '480px', overflowY: 'auto', paddingRight: '4px' }}>
-                <div className="row g-4">
-                  {filteredAlerts.map((alert) => {
-                    const catMeta = getCategoryMeta(alert.category);
-                    const isResolved = alert.status === 'Resolved';
+              /* CLEAN TABLE VIEW WITH OPAQUE PORTAL HOVER POPUP & ALWAYS-VISIBLE COMPACT ACTIONS */
+              <div
+                className="table-responsive rounded-3 border"
+                style={{ maxHeight: '480px', overflowY: 'auto', overflowX: 'auto', borderColor: '#E2E8F0' }}
+                onScroll={() => setHoveredAlert(null)}
+              >
+                <table className="table table-hover align-middle mb-0 w-100" style={{ fontSize: '0.78rem' }}>
+                  <thead className="table-light border-bottom" style={{ position: 'sticky', top: 0, zIndex: 2, borderColor: '#E2E8F0' }}>
+                    <tr className="text-secondary extra-small text-uppercase fw-bold" style={{ letterSpacing: '0.03em' }}>
+                      <th className="ps-2.5 py-2">{t('Severity')}</th>
+                      <th className="px-2 py-2">{t('Category')}</th>
+                      <th className="px-2 py-2">{t('Alert & Pond')}</th>
+                      <th className="px-2 py-2">{t('Caretaker')}</th>
+                      <th className="px-2 py-2">{t('Status')}</th>
+                      <th className="px-2 py-2">{t('Time')}</th>
+                      <th className="pe-2.5 py-2 text-end" style={{ width: 168 }}>{t('Actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredAlerts.map((alert) => {
+                      const catMeta = getCategoryMeta(alert.category);
+                      const isResolved = alert.status === 'Resolved';
+                      const isHovered = hoveredAlert?.alert?.id === alert.id;
 
-                    return (
-                      <div key={alert.id} className="col-12 col-md-6 col-lg-6 col-xxl-4">
-                        <div
-                          className={`alert-action-card p-4 h-100 d-flex flex-column justify-content-between ${alert.severity === 'Critical' ? 'critical' : ''
-                            }`}
-                          style={{ minHeight: 320 }}
+                      const handleRowMouseEnter = (e) => {
+                        const titleCell = e.currentTarget.querySelector('[data-alert-anchor]');
+                        const rect = (titleCell || e.currentTarget).getBoundingClientRect();
+                        const popWidth = 370;
+                        const left = Math.max(16, Math.min(rect.left + 8, window.innerWidth - popWidth - 20));
+                        const spaceBelow = window.innerHeight - rect.bottom - 12;
+                        const placeAbove = spaceBelow < 135 && rect.top > 190;
+                        setHoveredAlert({
+                          alert,
+                          left,
+                          placeAbove,
+                          top: placeAbove ? undefined : Math.max(80, rect.bottom + 4),
+                          bottom: placeAbove ? Math.max(12, window.innerHeight - rect.top + 4) : undefined,
+                        });
+                      };
+
+                      return (
+                        <tr
+                          key={alert.id}
+                          onMouseEnter={handleRowMouseEnter}
+                          onMouseLeave={() => setHoveredAlert(null)}
+                          style={{
+                            backgroundColor: isHovered ? '#FFF7F5' : undefined,
+                            transition: 'background-color 0.15s ease',
+                          }}
                         >
-                          <div>
-                            {/* Top Header Row: Severity Pill + Category Tag + Status Badge */}
-                            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-light">
-                              <div className="d-flex align-items-center gap-1.5 flex-wrap">
-                                {getSeverityBadge(alert.severity, t)}
-                              </div>
-                              <div className="d-flex align-items-center gap-1.5 flex-wrap ms-auto">
-                                <span className={`badge border ${catMeta.badgeClass} px-2.5 py-1 rounded-pill extra-small font-mono fw-semibold`}>
-                                  {catMeta.icon} {t(alert.category)}
-                                </span>
-                                {getStatusBadge(alert.status, t)}
-                              </div>
-                            </div>
-
-                            {/* Alert Title & Pond Pill Row */}
-                            <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
-                              <h5 className="fw-bold text-dark mb-0 fs-6 flex-grow-1" style={{ lineHeight: 1.3 }}>{t(alert.title)}</h5>
-                              <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1 rounded-pill extra-small fw-semibold flex-shrink-0">
-                                <FaWater className="me-1" size={10} /> {alert.affected_pond_name}
+                          <td className="ps-2.5 py-2">
+                            {getSeverityBadge(alert.severity, t)}
+                          </td>
+                          <td className="px-2 py-2">
+                            <span className={`badge border ${catMeta.badgeClass} px-2 py-1 rounded-pill extra-small font-mono fw-semibold d-inline-flex align-items-center`} style={{ fontSize: '0.69rem' }}>
+                              {catMeta.icon} {t(alert.category)}
+                            </span>
+                          </td>
+                          <td className="px-2 py-2" data-alert-anchor="true">
+                            <div className="d-flex align-items-center gap-1.5 flex-wrap">
+                              <span className="fw-bold text-dark" style={{ fontSize: '0.78rem', lineHeight: 1.25 }}>{t(alert.title)}</span>
+                              <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-1.5 py-0.5 rounded-pill fw-semibold" style={{ fontSize: '0.68rem' }}>
+                                <FaWater className="me-1" size={9} /> {alert.affected_pond_name}
                               </span>
                             </div>
-
-                            {/* Short Description */}
-                            <p className="extra-small text-muted mb-3" style={{ lineHeight: 1.5 }}>
-                              {t(alert.message)}
-                            </p>
-
-                            {/* Caretaker & Recommended Action Box (Clean Un-overlapped Spacing) */}
-                            <div className="p-3 rounded-4 alert-action-inner-box mb-3">
-                              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 extra-small text-muted mb-2 pb-2 border-bottom">
-                                <div className="d-flex align-items-center gap-1.5 flex-wrap">
-                                  <FaUser className="text-primary flex-shrink-0" size={12} />
-                                  <span className="me-1">{t('Caretaker:')}</span>
-                                  <strong className="text-dark fw-bold">{alert.assigned_caretaker_name}</strong>
-                                </div>
-                                <div className="d-flex align-items-center gap-1 extra-small text-muted ms-auto">
-                                  <FaClock size={11} className="text-secondary flex-shrink-0" />
-                                  <span>{t(alert.time_ago || 'Today')}</span>
-                                </div>
-                              </div>
-
-                              {/* Action Protocol text */}
-                              {alert.recommended_action && (
-                                <div className="extra-small text-dark fw-semibold d-flex align-items-start gap-2 pt-1" style={{ lineHeight: 1.4 }}>
-                                  <FaLightbulb className="text-warning flex-shrink-0 mt-0.5" size={13} />
-                                  <span>{t(alert.recommended_action)}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Bottom Action Buttons Row (Un-squeezed Clean Actions) */}
-                          <div className="pt-3 border-top mt-auto">
-                            <div className="d-flex align-items-center justify-content-between gap-1.5 flex-wrap">
-                              {/* View Details */}
+                          </td>
+                          <td className="px-2 py-2">
+                            <span className="extra-small fw-semibold text-dark" style={{ fontSize: '0.75rem' }}>{alert.assigned_caretaker_name}</span>
+                          </td>
+                          <td className="px-2 py-2">
+                            {getStatusBadge(alert.status, t)}
+                          </td>
+                          <td className="px-2 py-2 extra-small text-muted" style={{ fontSize: '0.73rem' }}>
+                            {t(alert.time_ago || 'Today')}
+                          </td>
+                          <td className="pe-2.5 py-2 text-end">
+                            <div
+                              className="d-inline-flex flex-wrap align-items-center justify-content-end gap-1"
+                              style={{ maxWidth: 162 }}
+                            >
                               <button
                                 type="button"
-                                className="btn btn-sm btn-alert-details px-2 py-1.5 rounded-3 d-flex align-items-center justify-content-center gap-1 extra-small fw-semibold flex-grow-1"
+                                className="btn btn-xs btn-alert-details px-2 py-0.5 rounded-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                                style={{ fontSize: '0.69rem', lineHeight: 1.4 }}
                                 onClick={() => setSelectedAlert(alert)}
                               >
-                                <FaEye size={11} /> {t('Details')}
+                                <FaEye size={10} /> {t('Details')}
                               </button>
-
-                              {/* Resolve Button */}
                               <button
                                 type="button"
-                                className={`btn btn-sm px-2 py-1.5 rounded-3 d-flex align-items-center justify-content-center gap-1 extra-small fw-bold flex-grow-1 ${isResolved ? 'admin-btn-resolved-state' : 'btn-outline-success'
-                                  }`}
+                                className={`btn btn-xs px-2 py-0.5 rounded-2 d-inline-flex align-items-center gap-1 fw-bold ${isResolved ? 'admin-btn-resolved-state' : 'btn-outline-success'}`}
+                                style={{ fontSize: '0.69rem', lineHeight: 1.4 }}
                                 disabled={isResolved}
                                 onClick={() => handleResolveAlert(alert)}
                               >
-                                <FaCheckCircle size={11} /> {isResolved ? t('Resolved') : t('Resolve')}
+                                <FaCheckCircle size={10} /> {isResolved ? t('Resolved') : t('Resolve')}
                               </button>
-
-                              {/* Assign Follow-up */}
                               <button
                                 type="button"
-                                className="btn btn-sm btn-outline-secondary px-2 py-1.5 rounded-3 d-flex align-items-center justify-content-center gap-1 extra-small fw-semibold flex-grow-1"
+                                className="btn btn-xs btn-outline-secondary px-2 py-0.5 rounded-2 d-inline-flex align-items-center gap-1 fw-semibold"
+                                style={{ fontSize: '0.69rem', lineHeight: 1.4 }}
                                 onClick={() => openAssignModal(alert)}
                               >
-                                <FaUserCheck size={11} /> {t('Assign')}
+                                <FaUserCheck size={10} /> {t('Assign')}
                               </button>
-
-                              {/* Delete Icon Button */}
                               <button
                                 type="button"
-                                className="btn btn-sm btn-outline-danger p-1.5 rounded-3 flex-shrink-0 d-flex align-items-center justify-content-center"
-                                style={{ width: 32, height: 32 }}
+                                className="btn btn-xs btn-outline-danger px-2 py-0.5 rounded-2 d-inline-flex align-items-center justify-content-center gap-1 fw-semibold"
+                                style={{ fontSize: '0.69rem', lineHeight: 1.4 }}
                                 title={t('Delete Alert')}
                                 onClick={() => handleDeleteAlert(alert)}
                               >
-                                <FaTrashAlt size={11} />
+                                <FaTrashAlt size={10} />
                               </button>
                             </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
+            )}
+
+            {/* Solid High-Elevation Hover Detail Card via Portal (Anchored closely to hovered row) */}
+            {hoveredAlert?.alert && typeof document !== 'undefined' && createPortal(
+              <div
+                style={{
+                  position: 'fixed',
+                  top: hoveredAlert.top,
+                  bottom: hoveredAlert.bottom,
+                  left: hoveredAlert.left,
+                  width: 370,
+                  maxWidth: 'calc(100vw - 32px)',
+                  zIndex: 9999,
+                  backgroundColor: '#FFFFFF',
+                  color: '#0F172A',
+                  border: '2px solid #FC563C',
+                  borderRadius: '14px',
+                  boxShadow: '0 16px 36px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(252, 86, 60, 0.16)',
+                  padding: '12px 15px',
+                  pointerEvents: 'none',
+                  opacity: 1,
+                }}
+              >
+                {/* Small directional arrow pointing to the hovered Alert & Pond cell */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 24,
+                    ...(hoveredAlert.placeAbove
+                      ? {
+                        bottom: -7,
+                        borderTop: '2px solid #FC563C',
+                        borderLeft: '2px solid #FC563C',
+                        transform: 'rotate(-135deg)',
+                      }
+                      : {
+                        top: -7,
+                        borderTop: '2px solid #FC563C',
+                        borderLeft: '2px solid #FC563C',
+                        transform: 'rotate(45deg)',
+                      }),
+                    width: 12,
+                    height: 12,
+                    backgroundColor: '#FFFFFF',
+                  }}
+                />
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-1.5">
+                  <span className="fw-extrabold" style={{ fontSize: '0.84rem', color: '#0F172A' }}>
+                    {t(hoveredAlert.alert.title)}
+                  </span>
+                  <span
+                    className="badge rounded-pill px-2 py-0.5 fw-bold"
+                    style={{ backgroundColor: '#FFF1EE', color: '#FC563C', border: '1px solid #FFAB9D', fontSize: '0.68rem' }}
+                  >
+                    {hoveredAlert.alert.affected_pond_name}
+                  </span>
+                </div>
+                <p className="mb-2" style={{ fontSize: '0.78rem', lineHeight: 1.5, color: '#334155' }}>
+                  {t(hoveredAlert.alert.message)}
+                </p>
+                {hoveredAlert.alert.recommended_action && (
+                  <div
+                    className="d-flex align-items-start gap-2 pt-2"
+                    style={{ borderTop: '1px solid #E2E8F0', fontSize: '0.76rem', color: '#0F172A', fontWeight: 600 }}
+                  >
+                    <FaLightbulb className="text-warning flex-shrink-0 mt-0.5" size={13} />
+                    <span>{t(hoveredAlert.alert.recommended_action)}</span>
+                  </div>
+                )}
+              </div>,
+              document.body
             )}
           </div>
         </>
@@ -1137,8 +1217,8 @@ export default function AlertsPage() {
               <button
                 type="button"
                 className={`btn btn-sm px-3 py-1.5 rounded-pill extra-small fw-bold transition-all ${notifTypeFilter === 'All'
-                    ? 'btn-dark text-white'
-                    : 'btn-light border text-secondary'
+                  ? 'btn-dark text-white'
+                  : 'btn-light border text-secondary'
                   }`}
                 onClick={() => setNotifTypeFilter('All')}
               >
@@ -1147,8 +1227,8 @@ export default function AlertsPage() {
               <button
                 type="button"
                 className={`btn btn-sm px-3 py-1.5 rounded-pill extra-small fw-bold transition-all ${notifTypeFilter === 'feeding'
-                    ? 'btn-danger text-white'
-                    : 'btn-light border text-secondary'
+                  ? 'btn-danger text-white'
+                  : 'btn-light border text-secondary'
                   }`}
                 style={notifTypeFilter === 'feeding' ? { backgroundColor: '#FC563C', borderColor: '#FC563C' } : {}}
                 onClick={() => setNotifTypeFilter('feeding')}
@@ -1158,8 +1238,8 @@ export default function AlertsPage() {
               <button
                 type="button"
                 className={`btn btn-sm px-3 py-1.5 rounded-pill extra-small fw-bold transition-all ${notifTypeFilter === 'disease_scan'
-                    ? 'btn-primary text-white'
-                    : 'btn-light border text-secondary'
+                  ? 'btn-primary text-white'
+                  : 'btn-light border text-secondary'
                   }`}
                 onClick={() => setNotifTypeFilter('disease_scan')}
               >
@@ -1168,8 +1248,8 @@ export default function AlertsPage() {
               <button
                 type="button"
                 className={`btn btn-sm px-3 py-1.5 rounded-pill extra-small fw-bold transition-all ${notifTypeFilter === 'water_quality'
-                    ? 'btn-info text-white'
-                    : 'btn-light border text-secondary'
+                  ? 'btn-info text-white'
+                  : 'btn-light border text-secondary'
                   }`}
                 onClick={() => setNotifTypeFilter('water_quality')}
               >
@@ -1179,8 +1259,8 @@ export default function AlertsPage() {
                 <button
                   type="button"
                   className={`btn btn-sm px-3 py-1.5 rounded-pill extra-small fw-bold transition-all ${notifTypeFilter === 'maintenance'
-                      ? 'btn-warning text-dark'
-                      : 'btn-light border text-secondary'
+                    ? 'btn-warning text-dark'
+                    : 'btn-light border text-secondary'
                     }`}
                   onClick={() => setNotifTypeFilter('maintenance')}
                 >
@@ -1362,12 +1442,12 @@ export default function AlertsPage() {
                                           ? '#0369A1'
                                           : '#B91C1C',
                                     border: `1px solid ${isFeeding
-                                        ? '#FFDDD6'
-                                        : isDisease
-                                          ? '#DDD6FE'
-                                          : isWater
-                                            ? '#BAE6FD'
-                                            : '#FECACA'
+                                      ? '#FFDDD6'
+                                      : isDisease
+                                        ? '#DDD6FE'
+                                        : isWater
+                                          ? '#BAE6FD'
+                                          : '#FECACA'
                                       }`
                                   }}
                                 >

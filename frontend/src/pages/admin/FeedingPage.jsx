@@ -465,10 +465,20 @@ export default function FeedingPage() {
       const dayNum = isNaN(dObj.getTime()) ? '' : dObj.getDate();
       const displayDate = `${monthShort} ${dayNum}`;
       const isToday = ymd === todayYMD;
+      const doc = activeChartPondObj?.stocking_date ? computeDoc(activeChartPondObj.stocking_date, ymd) : null;
 
       // Incremental feed logged specifically on this single calendar date
       const dayRecords = pondRecords.filter((r) => formatYMD(r.record_date || r.created_at) === ymd);
       const dayIncrementalKg = dayRecords.reduce((sum, r) => sum + (Number(r.amount_kg) || 0), 0);
+
+      // Determine whether Tateh - Starter or Tateh - Grower was used on this date
+      let formulation = doc !== null && doc >= 20 ? 'Tateh - Grower' : 'Tateh - Starter';
+      if (dayRecords.length > 0) {
+        const hasGrower = dayRecords.some((r) => String(r.feed_type || r.product_code || '').toLowerCase().includes('grower'));
+        const hasStarter = dayRecords.some((r) => String(r.feed_type || r.product_code || '').toLowerCase().includes('starter'));
+        if (hasGrower) formulation = 'Tateh - Grower';
+        else if (hasStarter) formulation = 'Tateh - Starter';
+      }
 
       // Cumulative running total up to and including this calendar date (C(t) = sum_{tau <= t} feed(tau))
       const cumulativeRecords = pondRecords.filter((r) => {
@@ -480,6 +490,8 @@ export default function FeedingPage() {
       return {
         key: `day_${ymd}`,
         dateStr: ymd,
+        doc,
+        formulation,
         label: displayDate,
         subLabel: isToday ? 'Today' : ymd,
         axisLabel: isToday ? [displayDate, '(Today)'] : displayDate,
@@ -577,6 +589,8 @@ export default function FeedingPage() {
     }
 
     const currentPondDisplayName = activeChartPondObj?.pond_name || chartPond;
+    const isDenseSeries = feedingTrendData.length > 25;
+    const starterGrowerTransitionIdx = feedingTrendData.findIndex((d) => d.formulation === 'Tateh - Grower');
     return {
       labels: feedingTrendData.map((d) => d.axisLabel),
       datasets: [
@@ -584,35 +598,67 @@ export default function FeedingPage() {
           label: `${currentPondDisplayName} Cumulative Feed (kg)`,
           data: feedingTrendData.map((d) => d.cumulativeKg),
           borderColor: '#FC563C',
-          backgroundColor: (context) => {
-            const ctx = context.chart?.ctx;
-            if (!ctx) return 'rgba(2, 132, 199, 0.22)';
-            const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-            gradient.addColorStop(0, 'rgba(2, 132, 199, 0.32)');
-            gradient.addColorStop(1, 'rgba(2, 132, 199, 0.01)');
-            return gradient;
+          backgroundColor: 'rgba(252, 86, 60, 0.14)',
+          segment: {
+            borderColor: (ctx) => {
+              const idx = ctx.p1DataIndex;
+              return feedingTrendData[idx]?.formulation === 'Tateh - Starter' ? '#10B981' : '#FC563C';
+            },
+            backgroundColor: (ctx) => {
+              const idx = ctx.p1DataIndex;
+              return feedingTrendData[idx]?.formulation === 'Tateh - Starter'
+                ? 'rgba(16, 185, 129, 0.22)'
+                : 'rgba(252, 86, 60, 0.16)';
+            },
           },
           fill: true,
           tension: 0.35,
-          pointBackgroundColor: feedingTrendData.map((d) => (d.isToday ? '#FC563C' : '#FC563C')),
+          pointBackgroundColor: feedingTrendData.map((d) => (d.formulation === 'Tateh - Starter' ? '#10B981' : '#FC563C')),
           pointBorderColor: '#ffffff',
-          pointBorderWidth: 2,
-          pointRadius: feedingTrendData.map((d) => (d.isToday ? 7 : 5)),
-          pointHoverRadius: 8,
-          borderWidth: 2.8,
+          pointBorderWidth: isDenseSeries ? 1 : 2,
+          pointRadius: feedingTrendData.map((d, idx) => {
+            if (d.isToday || idx === starterGrowerTransitionIdx) return 6;
+            return isDenseSeries ? 2.2 : 5;
+          }),
+          pointHoverRadius: 7,
+          borderWidth: 3,
+          formulations: feedingTrendData.map((d) => d.formulation),
+          firstGrowerIdx: starterGrowerTransitionIdx,
         },
       ],
     };
   }, [feedingTrendData, feedingChartRange, chartPond, ponds, records, activeChartPondObj]);
 
-  // Custom Chart.js Plugin to render exact values above points or bars
+  // Custom Chart.js Plugin reading directly from live dataset metadata (avoids stale React closures)
   const valueLabelPlugin = useMemo(() => ({
     id: 'pointValueLabels',
     afterDatasetsDraw(chart) {
-      const { ctx } = chart;
+      const { ctx, data } = chart;
+      if (!data?.datasets?.length) return;
+      if (data.datasets.length > 1) return; // Skip overlapping labels in fleet multi-line view
+
       chart.data.datasets.forEach((dataset, i) => {
         const meta = chart.getDatasetMeta(i);
+        const totalPts = meta.data.length;
+        const step = totalPts > 14 ? Math.ceil(totalPts / 5) : 1;
+        const firstGrowerIdx = typeof dataset.firstGrowerIdx === 'number' ? dataset.firstGrowerIdx : -1;
+        const bgColors = Array.isArray(dataset.pointBackgroundColor) ? dataset.pointBackgroundColor : null;
+        const formulations = Array.isArray(dataset.formulations) ? dataset.formulations : null;
+
         meta.data.forEach((element, index) => {
+          const nearEnd = index !== totalPts - 1 && totalPts - 1 - index < Math.max(2, Math.floor(step / 2));
+          const nearStart = index !== 0 && totalPts > 14 && index < 2;
+          const nearTransition = firstGrowerIdx >= 0 && index !== firstGrowerIdx && Math.abs(index - firstGrowerIdx) <= 2;
+
+          const isImportant =
+            totalPts <= 14 ||
+            index === 0 ||
+            index === totalPts - 1 ||
+            index === firstGrowerIdx ||
+            (index % step === 0 && !nearEnd && !nearStart && !nearTransition);
+
+          if (!isImportant) return;
+
           const val = dataset.data[index];
           if (val === undefined || val === null) return;
           const num = Number(val);
@@ -624,12 +670,20 @@ export default function FeedingPage() {
           const x = element.x;
           const y = element.y - 12;
 
-          // Draw pill background
-          ctx.fillStyle = num > 0 ? '#FC563C' : 'rgba(100, 116, 139, 0.75)';
+          let pillBg = num > 0 ? '#FC563C' : 'rgba(100, 116, 139, 0.75)';
+          if (bgColors && bgColors[index]) {
+            pillBg = num > 0 ? bgColors[index] : 'rgba(100, 116, 139, 0.75)';
+          } else if (formulations && formulations[index]) {
+            pillBg = num > 0
+              ? (formulations[index] === 'Tateh - Starter' ? '#10B981' : '#FC563C')
+              : 'rgba(100, 116, 139, 0.75)';
+          }
+
+          ctx.fillStyle = pillBg;
           const pillWidth = textWidth + 10;
           const pillHeight = 16;
-          const pillX = x - pillWidth / 2;
-          const pillY = y - 11;
+          const pillX = Math.max(4, Math.min(chart.width - pillWidth - 4, x - pillWidth / 2));
+          const pillY = Math.max(4, y - 11);
           const radius = 5;
 
           ctx.beginPath();
@@ -640,16 +694,15 @@ export default function FeedingPage() {
           }
           ctx.fill();
 
-          // Draw text
           ctx.fillStyle = '#FFFFFF';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(text, x, pillY + pillHeight / 2);
+          ctx.fillText(text, pillX + pillWidth / 2, pillY + pillHeight / 2);
           ctx.restore();
         });
       });
     },
-  }), []);
+  }), [feedingTrendData, feedingChartRange, chartPond]);
 
   // Chart Options for Line / Bar Chart
   const chartOptions = useMemo(() => ({
@@ -697,6 +750,7 @@ export default function FeedingPage() {
               return ` ${datasetLabel}: ${Number(context.parsed.y).toFixed(1)} kg cumulative`;
             }
             return [
+              ` Formulation: ${d?.formulation || 'Tateh - Grower'}`,
               ` Cumulative Total: ${Number(context.parsed.y).toFixed(1)} kg`,
               ` Added on this date: +${d?.incrementalKg?.toFixed(1) || 0} kg (${d ? d.count : 0} logs)`,
             ];
@@ -747,32 +801,40 @@ export default function FeedingPage() {
     },
   }), [feedingTrendData, feedingChartRange, chartPond, activeChartPondObj]);
 
-  // Feed Type Breakdown Bar Chart Data
+  // Feed Type Breakdown Bar Chart Data (Strictly consolidated into Tateh - Starter & Tateh - Grower)
   const feedTypeChartData = useMemo(() => {
-    const types = {};
+    let starterKg = 0;
+    let growerKg = 0;
+
     records.forEach((r) => {
-      const rawType = r.feed_type || 'Starter Feed';
-      if (!rawType.toLowerCase().includes('finisher')) {
-        types[rawType] = (types[rawType] || 0) + (Number(r.amount_kg) || 0);
+      const rawType = String(r.feed_type || r.product_code || '').toLowerCase();
+      if (rawType.includes('finisher')) return;
+      const amt = Number(r.amount_kg) || 0;
+      if (rawType.includes('grower')) {
+        growerKg += amt;
+      } else if (rawType.includes('starter')) {
+        starterKg += amt;
+      } else {
+        const pondObj = ponds.find((p) => String(p.id) === String(r.pond_id) || p.pond_name === r.pond_name);
+        const doc = computeDoc(r.stocking_date || pondObj?.stocking_date, formatYMD(r.record_date || r.created_at));
+        if (doc !== null && doc >= 20) growerKg += amt;
+        else starterKg += amt;
       }
     });
 
-    const labels = Object.keys(types).length > 0 ? Object.keys(types) : ['Starter Pro', 'Grower Plus'];
-    const values = Object.keys(types).length > 0 ? Object.values(types) : [120, 340];
-
     return {
-      labels,
+      labels: ['Tateh - Starter', 'Tateh - Grower'],
       datasets: [
         {
           label: 'Consumption by Type (kg)',
-          data: values,
-          backgroundColor: ['#FC563C', '#16A34A', '#38BDF8', '#8B5CF6'],
+          data: [Number(starterKg.toFixed(1)), Number(growerKg.toFixed(1))],
+          backgroundColor: ['#10B981', '#FC563C'],
           borderRadius: 8,
-          barPercentage: 0.6,
+          barPercentage: 0.48,
         },
       ],
     };
-  }, [records]);
+  }, [records, ponds]);
 
   // Bar Chart Options
   const barChartOptions = {
@@ -803,8 +865,7 @@ export default function FeedingPage() {
           color: '#64748B',
           font: { size: 11, weight: '600' },
           callback: function (val) {
-            const label = this.getLabelForValue(val);
-            return label.length > 12 ? label.substring(0, 10) + '...' : label;
+            return this.getLabelForValue(val);
           },
         },
       },
@@ -820,10 +881,12 @@ export default function FeedingPage() {
       ponds.forEach((p) => {
         const name = p.pond_name || p.name || `Pond #${p.id}`;
         const caretaker = p.caretaker_name || p.assigned_caretaker_name || (p.assigned_caretaker ? p.assigned_caretaker : '');
+        const cycleTarget = Number(p.cycle_target_feed_kg) >= 1000 ? Number(p.cycle_target_feed_kg) : 15000.0;
         pondMap[name.toLowerCase()] = {
           pond_id: p.id,
           pond_name: name,
-          target_feed_kg: Number(p.target_feed_kg) || 45.0,
+          target_feed_kg: cycleTarget,
+          shrimp_weight_g: Number(p.shrimp_weight_g) || 0,
           assigned_caretaker: caretaker,
           records: [],
         };
@@ -838,7 +901,8 @@ export default function FeedingPage() {
         pondMap[key] = {
           pond_id: r.pond_id || r.id,
           pond_name: name,
-          target_feed_kg: 45.0,
+          target_feed_kg: 15000.0,
+          shrimp_weight_g: 0,
           assigned_caretaker: r.recorded_by_name || '',
           records: [],
         };
@@ -863,32 +927,41 @@ export default function FeedingPage() {
       const assignedCaretaker = (item.assigned_caretaker && item.assigned_caretaker !== 'Caretaker')
         ? item.assigned_caretaker
         : (latestRecord.recorded_by_name && latestRecord.recorded_by_name !== 'Caretaker' ? latestRecord.recorded_by_name : 'Unassigned');
-      const compliance = Math.round((actualGivenKg / Math.max(1, item.target_feed_kg)) * 100);
 
-      let status = 'Normal';
+      const cycleTargetKg = item.target_feed_kg >= 1000 ? item.target_feed_kg : 15000.0;
+      const abwGrams = Number(originalPond?.shrimp_weight_g || item.shrimp_weight_g || latestRecord?.shrimp_weight_grams || 0);
+      const compliance = Math.round((actualGivenKg / Math.max(1, cycleTargetKg)) * 100);
+
+      // Overfeed rule:
+      // 1. As long as 15,000 kg has NOT been reached yet (< 15,000 kg), pond is NOT Overfed ('On Track').
+      // 2. Only when 15,000 kg IS hit AND shrimp ABW is still below harvest weight (< 23.0 g, e.g., 18g) is it 'Overfed'.
+      // 3. When 15,000 kg IS hit AND ABW >= 23.0 g (23-26g+), it is 'Target Met' / optimal harvest weight.
+      let status = 'On Track';
       let statusTone = 'success';
       let statusBg = '#ECFDF5';
       let statusText = '#16A34A';
       let statusBorder = '#BBF7D0';
 
-      if (compliance > 110) {
-        status = 'Overfed';
-        statusTone = 'warning';
-        statusBg = '#FFFBEB';
-        statusText = '#D97706';
-        statusBorder = '#FDE68A';
-      } else if (logCount === 0) {
+      if (logCount === 0) {
         status = 'Pending';
         statusTone = 'secondary';
         statusBg = '#F1F5F9';
         statusText = '#64748B';
         statusBorder = '#E2E8F0';
-      } else if (compliance < 85) {
-        status = 'Underfed';
-        statusTone = 'danger';
-        statusBg = '#FFF1F2';
-        statusText = '#E11D48';
-        statusBorder = '#FECDD3';
+      } else if (actualGivenKg >= cycleTargetKg) {
+        if (abwGrams > 0 && abwGrams < 23.0) {
+          status = 'Overfed';
+          statusTone = 'warning';
+          statusBg = '#FFFBEB';
+          statusText = '#D97706';
+          statusBorder = '#FDE68A';
+        } else {
+          status = 'Target Met';
+          statusTone = 'success';
+          statusBg = '#ECFDF5';
+          statusText = '#15803D';
+          statusBorder = '#86EFAC';
+        }
       }
 
       return {
@@ -900,8 +973,9 @@ export default function FeedingPage() {
         isNursery,
         isGrowout,
         expectedFeed,
-        target_feed_kg: item.target_feed_kg,
+        target_feed_kg: cycleTargetKg,
         actual_given_kg: actualGivenKg,
+        abw_grams: abwGrams,
         log_count: logCount,
         feed_type: feedType,
         assigned_caretaker: assignedCaretaker,
@@ -1224,7 +1298,8 @@ export default function FeedingPage() {
     );
 
     const totalGiven = pondLogs.reduce((sum, r) => sum + (Number(r.amount_kg) || 0), 0);
-    const targetKg = Number(targetPondObj?.target_feed_kg) || 45.0;
+    const targetKg = Number(targetPondObj?.cycle_target_feed_kg) >= 1000 ? Number(targetPondObj.cycle_target_feed_kg) : 15000.0;
+    const abwGrams = Number(targetPondObj?.shrimp_weight_g || 0);
     const compliance = Math.round((totalGiven / Math.max(1, targetKg)) * 100);
 
     const dateLabel =
@@ -1245,20 +1320,22 @@ export default function FeedingPage() {
       getEffectiveTheme() === 'dark';
 
     let statusBadge = isDark
-      ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Optimal Compliance (${compliance}%)</span>`
-      : `<span style="background: #ECFDF5; color: #16A34A; border: 1px solid #BBF7D0; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Optimal Compliance (${compliance}%)</span>`;
-    if (compliance > 110) {
-      statusBadge = isDark
-        ? `<span style="background: rgba(252, 86, 60, 0.2); color: #FF8A75; border: 1px solid rgba(252, 86, 60, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Overfeeding Notice (${compliance}%)</span>`
-        : `<span style="background: #FFF5F3; color: #FC563C; border: 1px solid #FECDD3; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Overfeeding Notice (${compliance}%)</span>`;
-    } else if (pondLogs.length === 0) {
+      ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">On Track (${compliance}%)</span>`
+      : `<span style="background: #ECFDF5; color: #16A34A; border: 1px solid #BBF7D0; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">On Track (${compliance}%)</span>`;
+    if (pondLogs.length === 0) {
       statusBadge = isDark
         ? `<span style="background: rgba(255, 255, 255, 0.08); color: #CBD5E1; border: 1px solid rgba(255, 255, 255, 0.15); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">No Logs Recorded (${dateLabel})</span>`
         : `<span style="background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">No Logs Recorded (${dateLabel})</span>`;
-    } else if (compliance < 85) {
-      statusBadge = isDark
-        ? `<span style="background: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Underfeeding Alert (${compliance}%)</span>`
-        : `<span style="background: #FFF1F2; color: #E11D48; border: 1px solid #FECDD3; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Underfeeding Alert (${compliance}%)</span>`;
+    } else if (totalGiven >= targetKg) {
+      if (abwGrams > 0 && abwGrams < 23.0) {
+        statusBadge = isDark
+          ? `<span style="background: rgba(252, 86, 60, 0.2); color: #FF8A75; border: 1px solid rgba(252, 86, 60, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Overfed (${compliance}% • ABW ${abwGrams.toFixed(1)}g &lt; 23g)</span>`
+          : `<span style="background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Overfed (${compliance}% • ABW ${abwGrams.toFixed(1)}g &lt; 23g)</span>`;
+      } else {
+        statusBadge = isDark
+          ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Target Met (${compliance}%${abwGrams > 0 ? ` • ${abwGrams.toFixed(1)}g` : ''})</span>`
+          : `<span style="background: #ECFDF5; color: #15803D; border: 1px solid #86EFAC; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">Target Met (${compliance}%${abwGrams > 0 ? ` • ${abwGrams.toFixed(1)}g` : ''})</span>`;
+      }
     }
 
     const cardBg1 = isDark ? '#253549' : '#F8FAFC';
@@ -1293,8 +1370,8 @@ export default function FeedingPage() {
         <!-- TOP KPI STATS SUMMARY CARDS -->
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;">
           <div style="padding: 12px; border-radius: 14px; background: ${cardBg1}; border: ${cardBorder1}; text-align: center;">
-            <span style="color: ${cardLabel1}; font-size: 0.72rem; display: block; font-weight: 700; text-transform: uppercase;">Daily Target</span>
-            <strong style="color: ${cardVal1}; font-size: 1.15rem;">${targetKg.toFixed(1)} kg</strong>
+            <span style="color: ${cardLabel1}; font-size: 0.72rem; display: block; font-weight: 700; text-transform: uppercase;">Cycle Target</span>
+            <strong style="color: ${cardVal1}; font-size: 1.15rem;">${targetKg.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg</strong>
           </div>
           <div style="padding: 12px; border-radius: 14px; background: ${cardBg2}; border: ${cardBorder2}; text-align: center;">
             <span style="color: ${cardText2}; font-size: 0.72rem; display: block; font-weight: 700; text-transform: uppercase;">Dispensed Mass</span>
@@ -1642,12 +1719,60 @@ export default function FeedingPage() {
               </div>
             </div>
 
+            {/* Phase Split Legend Strip for Tateh - Starter vs Tateh - Grower */}
+            {feedingChartRange !== 'by_pond' && chartPond !== 'all' && (() => {
+              const starterDays = feedingTrendData.filter((d) => d.formulation === 'Tateh - Starter');
+              const growerDays = feedingTrendData.filter((d) => d.formulation === 'Tateh - Grower');
+              const starterSpan = starterDays.length > 0
+                ? `${starterDays[0].label}${starterDays.length > 1 ? ` – ${starterDays[starterDays.length - 1].label}` : ''}`
+                : null;
+              const growerSpan = growerDays.length > 0
+                ? `${growerDays[0].label}${growerDays.length > 1 ? ` – ${growerDays[growerDays.length - 1].label}` : ''}`
+                : null;
+              return (
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-1">
+                  <div className="d-flex flex-wrap align-items-center gap-3 extra-small fw-semibold">
+                    <span
+                      className="d-inline-flex align-items-center gap-1.5"
+                      style={{ color: starterDays.length > 0 ? '#047857' : '#94A3B8' }}
+                    >
+                      <span
+                        className="rounded-circle d-inline-block"
+                        style={{ width: 9, height: 9, backgroundColor: starterDays.length > 0 ? '#10B981' : '#CBD5E1' }}
+                      />
+                      <strong>Tateh - Starter</strong> (Days 1–19){starterSpan ? ` • ${starterSpan}` : ' • Not in selected range'}
+                    </span>
+                    <span
+                      className="d-inline-flex align-items-center gap-1.5"
+                      style={{ color: growerDays.length > 0 ? '#C2410C' : '#94A3B8' }}
+                    >
+                      <span
+                        className="rounded-circle d-inline-block"
+                        style={{ width: 9, height: 9, backgroundColor: growerDays.length > 0 ? '#FC563C' : '#CBD5E1' }}
+                      />
+                      <strong>Tateh - Grower</strong> (Day 20+){growerSpan ? ` • ${growerSpan}` : ' • Not in selected range'}
+                    </span>
+                  </div>
+                  {starterDays.length === 0 && feedingChartRange !== 'all_cycle' && (
+                    <button
+                      type="button"
+                      className="btn btn-link p-0 extra-small fw-bold text-decoration-none"
+                      style={{ color: '#047857', fontSize: '0.72rem' }}
+                      onClick={() => setFeedingChartRange('all_cycle')}
+                    >
+                      {t('View Full Cycle to see Starter → Grower split')}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Chart Canvas: Line Chart for Cumulative Dates, Bar Chart for Pond Comparison */}
             <div style={{ height: 260 }}>
               {feedingChartRange === 'by_pond' ? (
-                <Bar data={chartData} options={chartOptions} plugins={[valueLabelPlugin]} />
+                <Bar key={`bar_${chartPond}_${feedingChartRange}`} data={chartData} options={chartOptions} plugins={[valueLabelPlugin]} />
               ) : (
-                <Line data={chartData} options={chartOptions} plugins={[valueLabelPlugin]} />
+                <Line key={`line_${chartPond}_${feedingChartRange}`} data={chartData} options={chartOptions} plugins={[valueLabelPlugin]} />
               )}
             </div>
 
@@ -1724,12 +1849,12 @@ export default function FeedingPage() {
             {/* Formulation Legend Pills */}
             <div className="d-flex align-items-center justify-content-around flex-wrap gap-2 pt-2 border-top extra-small fw-semibold">
               <span className="d-flex align-items-center gap-1.5">
-                <span className="rounded-circle" style={{ width: 8, height: 8, background: '#FC563C' }}></span>
-                Starter Pro
+                <span className="rounded-circle" style={{ width: 8, height: 8, background: '#10B981' }}></span>
+                Tateh - Starter
               </span>
               <span className="d-flex align-items-center gap-1.5">
-                <span className="rounded-circle" style={{ width: 8, height: 8, background: '#16A34A' }}></span>
-                Grower Plus
+                <span className="rounded-circle" style={{ width: 8, height: 8, background: '#FC563C' }}></span>
+                Tateh - Grower
               </span>
             </div>
           </div>
@@ -1888,17 +2013,17 @@ export default function FeedingPage() {
               {t('← Swipe table horizontally to see full details →')}
             </div>
             <div className="table-responsive admin-scrollable-table-4rows rounded-3 border" style={{ maxHeight: 290, overflowY: 'auto', overflowX: 'auto', WebkitOverflowScrolling: 'touch', borderColor: '#E2E8F0' }}>
-              <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.80rem', minWidth: 750 }}>
+              <table className="table table-hover align-middle mb-0 w-100" style={{ fontSize: '0.78rem' }}>
                 <thead className="table-light border-bottom" style={{ borderColor: '#E2E8F0' }}>
                   <tr className="extra-small text-uppercase fw-bold text-secondary" style={{ letterSpacing: '0.03em' }}>
-                    <th className="ps-3 py-2.5" style={{ minWidth: 75 }}>{t('Pond')}</th>
-                    <th className="py-2.5" style={{ minWidth: 95 }}>{t('Stage & DOC')}</th>
-                    <th className="py-2.5" style={{ minWidth: 105 }}>{t('Feed Type')}</th>
-                    <th className="py-2.5" style={{ minWidth: 70 }}>{t('Target')}</th>
-                    <th className="py-2.5" style={{ minWidth: 120 }}>{t('Given / Progress')}</th>
-                    <th className="py-2.5" style={{ minWidth: 95 }}>{t('Compliance')}</th>
-                    <th className="py-2.5" style={{ minWidth: 100 }}>{t('Caretaker')}</th>
-                    <th className="pe-3 py-2.5 text-end" style={{ minWidth: 90 }}>{t('Actions')}</th>
+                    <th className="ps-2.5 py-2">{t('Pond')}</th>
+                    <th className="px-2 py-2">{t('Stage & DOC')}</th>
+                    <th className="px-2 py-2">{t('Feed Type')}</th>
+                    <th className="px-2 py-2">{t('Target')}</th>
+                    <th className="px-2 py-2">{t('Given / Progress')}</th>
+                    <th className="px-2 py-2">{t('Compliance')}</th>
+                    <th className="px-2 py-2">{t('Caretaker')}</th>
+                    <th className="pe-2.5 py-2 text-end">{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1949,15 +2074,19 @@ export default function FeedingPage() {
                           <div className="fw-bold text-dark text-truncate" style={{ fontSize: '0.78rem' }} title={t(p.feed_type)}>{t(p.feed_type)}</div>
                           <span className="extra-small text-muted text-truncate d-block" style={{ fontSize: '0.70rem' }}>{t('Target:')} {p.expectedFeed}</span>
                         </td>
-                        <td className="py-2">
-                          <span className="fw-semibold text-secondary" style={{ fontSize: '0.78rem' }}>{p.target_feed_kg.toFixed(1)} kg</span>
+                        <td className="px-2 py-2">
+                          <span className="fw-semibold text-secondary text-nowrap" style={{ fontSize: '0.78rem' }}>
+                            {p.target_feed_kg.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg
+                          </span>
                         </td>
-                        <td className="py-2">
-                          <div className="d-flex align-items-center justify-content-between mb-1" style={{ fontSize: '0.76rem' }}>
-                            <strong className="text-dark">
-                              {p.actual_given_kg.toFixed(1)} kg
+                        <td className="px-2 py-2">
+                          <div className="d-flex align-items-center justify-content-between gap-2 mb-1" style={{ fontSize: '0.75rem' }}>
+                            <strong className="text-dark text-nowrap">
+                              {p.actual_given_kg.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg
                             </strong>
-                            <span className="extra-small text-muted">{t('of')} {p.target_feed_kg.toFixed(1)} kg</span>
+                            <span className="extra-small text-muted text-nowrap">
+                              {t('of')} {p.target_feed_kg.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg
+                            </span>
                           </div>
                           <div className="feeding-progress-track" style={{ height: 5 }}>
                             <div
@@ -1965,18 +2094,16 @@ export default function FeedingPage() {
                               style={{
                                 width: `${Math.min(100, p.compliance)}%`,
                                 background:
-                                  p.compliance > 110
-                                    ? '#FC563C'
-                                    : p.compliance >= 85
+                                  p.status === 'Overfed'
+                                    ? '#D97706'
+                                    : p.status === 'Target Met' || p.status === 'On Track'
                                       ? '#16A34A'
-                                      : p.compliance > 0
-                                        ? '#E11D48'
-                                        : '#CBD5E1'
+                                      : '#CBD5E1'
                               }}
                             ></div>
                           </div>
                         </td>
-                        <td className="py-2">
+                        <td className="px-2 py-2">
                           <span
                             className="badge rounded-pill px-2 py-1 fw-bold extra-small text-truncate d-inline-block"
                             style={{
@@ -1986,9 +2113,21 @@ export default function FeedingPage() {
                               color: p.statusText,
                               border: `1px solid ${p.statusBorder}`
                             }}
+                            title={
+                              p.status === 'Overfed'
+                                ? `15,000 kg target reached but ABW is ${p.abw_grams.toFixed(1)} g (< 23.0 g harvest weight)`
+                                : p.status === 'Target Met'
+                                  ? `15,000 kg cycle feed & ${p.abw_grams > 0 ? p.abw_grams.toFixed(1) + ' g' : '23+ g'} harvest weight met`
+                                  : 'Below 15,000 kg cycle target — feeding on track'
+                            }
                           >
                             {t(p.status)} ({p.compliance}%)
                           </span>
+                          {p.abw_grams > 0 && (
+                            <div className="extra-small text-muted font-mono mt-0.5" style={{ fontSize: '0.67rem' }}>
+                              ABW: {p.abw_grams.toFixed(1)} g
+                            </div>
+                          )}
                         </td>
                         <td className="py-2">
                           <div className="d-flex align-items-center gap-1.5" title={p.assigned_caretaker}>

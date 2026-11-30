@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -10,6 +10,7 @@ import {
   Legend
 } from 'chart.js';
 import {
+  FaBell,
   FaBug,
   FaCalendarAlt,
   FaChartPie,
@@ -22,6 +23,7 @@ import {
   FaRulerVertical,
   FaSearch,
   FaSeedling,
+  FaSpinner,
   FaSync,
   FaTimes,
   FaTimesCircle,
@@ -38,6 +40,7 @@ import {
 import Swal from 'sweetalert2';
 import api, { safeArray } from '../../services/api';
 import PondCycleCalendar from '../../components/PondCycleCalendar';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getEffectiveTheme } from '../../utils/theme';
 
@@ -83,7 +86,11 @@ function isDiseaseAlert(value) {
 }
 
 export default function PondMonitoringPage() {
+  const { user } = useAuth();
   const { t } = useLanguage();
+  const [expandedDocPondId, setExpandedDocPondId] = useState(null);
+  const [sendingHarvestPondId, setSendingHarvestPondId] = useState(null);
+  const [notifiedHarvestPonds, setNotifiedHarvestPonds] = useState({});
 
   const [currentTheme, setCurrentTheme] = useState(() => (typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') || getEffectiveTheme() : getEffectiveTheme()));
   useEffect(() => {
@@ -399,6 +406,7 @@ export default function PondMonitoringPage() {
         adjustedHarvestKg,
         predictedHarvestTons,
         harvestReadinessStatus,
+        harvestAlertSent: Boolean(hp?.harvest_alert_sent),
       };
     });
   }, [ponds, harvestMap, t]);
@@ -753,6 +761,50 @@ export default function PondMonitoringPage() {
     }
   };
 
+  const handleNotifyHarvestReady = async (pond) => {
+    if (!pond?.id || sendingHarvestPondId === pond.id) return;
+    setSendingHarvestPondId(pond.id);
+    try {
+      const res = await api.post('/harvest_predictions.php', {
+        action: 'notify_harvest_ready',
+        pond_id: pond.id,
+        pond_name: pond.pond_name,
+        admin_name: user?.full_name || 'Administrator',
+      });
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || 'Failed to alert caretakers.');
+      }
+
+      const notifiedList = Array.isArray(res.data?.notified_caretakers)
+        ? res.data.notified_caretakers.map((c) => c.full_name).filter(Boolean)
+        : [];
+      const namesLabel = notifiedList.length > 0
+        ? notifiedList.join(', ')
+        : (pond.assigned_caretaker_name || t('Assigned Caretaker'));
+
+      setNotifiedHarvestPonds((prev) => ({
+        ...prev,
+        [pond.id]: res.data?.alerted_at || new Date().toISOString(),
+      }));
+      window.dispatchEvent(new Event('shrim-notification-updated'));
+
+      await Swal.fire({
+        icon: 'success',
+        title: t('Caretaker Harvest Alert Sent'),
+        text: `${t('Harvest readiness alert sent to')} ${namesLabel} (${pond.pond_name || `Pond ${pond.id}`}).`,
+        confirmButtonColor: '#16A34A',
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: t('Unable to Send Harvest Alert'),
+        text: error?.response?.data?.message || error.message || t('Please verify pond readiness and try again.'),
+      });
+    } finally {
+      setSendingHarvestPondId(null);
+    }
+  };
+
   const handleDeletePond = async (pond) => {
     const result = await Swal.fire({
       icon: 'warning',
@@ -907,278 +959,204 @@ export default function PondMonitoringPage() {
         </div>
       )}
 
-      {/* 2. POND SUMMARY CARDS GRID */}
-      <div className="mb-4">
-        <div className="row g-3 g-xl-4">
-          {filteredPonds.map((pond) => {
-            return (
-              <div key={pond.id} className="col-12 col-md-6 col-xl-4">
-                <div
-                  className="bg-white rounded-4 p-4 shadow-2xs h-100 d-flex flex-column justify-content-between pond-monitoring-card"
-                  onClick={() => setSelectedPond(pond)}
-                  title={t('Click to view pond details')}
-                >
-                  <div>
-                    {/* 1. Pond Name & Status Header */}
-                    <div
-                      className="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom"
-                      style={{ borderColor: '#E2E8F0' }}
-                    >
-                      <div className="d-flex align-items-center gap-2.5">
-                        <div
-                          className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                          style={{
-                            width: 38,
-                            height: 38,
-                            backgroundColor: '#EFF6FF',
-                            color: '#0284C7',
-                            border: '1.5px solid #BAE6FD',
-                            borderRadius: '10px',
-                          }}
-                        >
-                          <FaWater size={16} />
-                        </div>
-                        <div>
-                          <h6 className="fw-extrabold mb-0 text-dark" style={{ fontSize: '1.08rem' }}>
+      {/* 2. POND REPORTS TABLE (Click Day of Culture to reveal 4 orange action buttons) */}
+      <div className="bg-white border rounded-4 p-4 mb-4 shadow-2xs" style={{ borderColor: '#E2E8F0' }}>
+        <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div>
+            <h5 className="fw-extrabold mb-0 text-dark" style={{ fontSize: '1.05rem' }}>
+              {t('Pond Reports')}
+            </h5>
+            <small className="text-muted">
+              {t('Click Day of Culture (DOC) on any pond row to open actions.')}
+            </small>
+          </div>
+          <span className="badge rounded-pill px-3 py-1.5 extra-small border bg-light text-secondary" style={{ borderColor: '#E2E8F0' }}>
+            {filteredPonds.length} {t('Ponds')}
+          </span>
+        </div>
+
+        <div className="table-responsive rounded-3 border" style={{ borderColor: '#E2E8F0' }}>
+          <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.84rem' }}>
+            <thead className="table-light border-bottom" style={{ borderColor: '#E2E8F0' }}>
+              <tr className="text-secondary extra-small text-uppercase fw-bold" style={{ letterSpacing: '0.03em' }}>
+                <th className="ps-3 py-2.5">{t('Pond')}</th>
+                <th className="py-2.5">{t('Status')}</th>
+                <th className="py-2.5">{t('Caretaker')}</th>
+                <th className="py-2.5">{t('Day of Culture')}</th>
+                <th className="py-2.5">{t('Shrimp Weight')}</th>
+                <th className="py-2.5">{t('Feeding Consumption')}</th>
+                <th className="pe-3 py-2.5 text-end">{t('Remaining Feed')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPonds.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-5 text-muted small">
+                    {t('No ponds match the selected filter.')}
+                  </td>
+                </tr>
+              ) : (
+                filteredPonds.map((pond) => {
+                  const isDocExpanded = expandedDocPondId === pond.id;
+                  const orangeBtnStyle = {
+                    backgroundColor: '#FC563C',
+                    borderColor: '#FC563C',
+                    color: '#FFFFFF',
+                  };
+                  return (
+                    <Fragment key={pond.id}>
+                      <tr>
+                        <td className="ps-3 py-2.5 fw-bold text-dark">
+                          <span className="d-inline-flex align-items-center gap-2">
+                            <FaWater size={13} style={{ color: '#FC563C' }} />
                             {pond.pond_name}
-                          </h6>
-                        </div>
-                      </div>
-
-                      {/* Status: Recently Harvested / Nursery State / Ready to Harvest / Grow-Out / Resting */}
-                      <span
-                        className="badge rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5"
-                        style={{
-                          backgroundColor: pond.statusBg,
-                          color: pond.statusColor,
-                          border: `1.5px solid ${pond.statusBorder}`,
-                          fontSize: '0.74rem',
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: '50%',
-                            backgroundColor: pond.statusColor,
-                          }}
-                        />
-                        {pond.statusDisplay}
-                      </span>
-                    </div>
-
-                    {/* 2. Caretaker */}
-                    <div
-                      className="pond-monitoring-caretaker-strip px-3.5 py-2.5 rounded-3 d-flex align-items-center gap-2.5"
-                      style={{
-                        backgroundColor: '#F8FAFC',
-                        border: '1.5px solid #CBD5E1',
-                        borderRadius: '12px',
-                        marginBottom: '14px',
-                      }}
-                    >
-                      <div
-                        className="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                        style={{ width: 30, height: 30, backgroundColor: '#334155', fontSize: '0.70rem', border: '1px solid #1E293B' }}
-                      >
-                        {(pond.assigned_caretaker_name || 'U').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="flex-grow-1 overflow-hidden">
-                        <span
-                          className="text-muted d-block text-uppercase fw-semibold"
-                          style={{ fontSize: '0.67rem', letterSpacing: '0.04em', lineHeight: 1.2 }}
-                        >
-                          {t('Caretaker')}
-                        </span>
-                        <strong
-                          className="d-block text-dark fw-bold text-truncate"
-                          style={{ fontSize: '0.88rem' }}
-                          title={pond.assigned_caretaker_name || t('Unassigned')}
-                        >
+                          </span>
+                        </td>
+                        <td className="py-2.5">
+                          {pond.isHarvestReady ? (
+                            (() => {
+                              const isAlerted = Boolean(notifiedHarvestPonds[pond.id] || pond.harvestAlertSent);
+                              return (
+                                <div className="d-flex flex-column align-items-start">
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm rounded-pill fw-bold d-inline-flex align-items-center gap-1.5 px-2.5 py-1 shadow-xs"
+                                    style={{
+                                      fontSize: '0.73rem',
+                                      backgroundColor: isAlerted ? '#059669' : '#16A34A',
+                                      color: '#FFFFFF',
+                                      border: '1px solid #15803D',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                    onClick={() => handleNotifyHarvestReady(pond)}
+                                    disabled={sendingHarvestPondId === pond.id}
+                                    title={`${t('Click to alert assigned caretakers')}: ${pond.assigned_caretaker_name || ''}`}
+                                  >
+                                    {sendingHarvestPondId === pond.id ? (
+                                      <FaSpinner size={10} className="fa-spin" />
+                                    ) : (
+                                      <FaBell size={10} />
+                                    )}
+                                    {t('Ready to Harvest')}
+                                  </button>
+                                  <div
+                                    className="extra-small font-mono mt-0.5 d-flex align-items-center gap-1"
+                                    style={{ fontSize: '0.66rem', color: isAlerted ? '#059669' : '#475569', fontWeight: isAlerted ? 600 : 500 }}
+                                  >
+                                    {isAlerted ? (
+                                      <>
+                                        <FaCheckCircle size={9} /> {t('Caretaker alerted')}
+                                      </>
+                                    ) : (
+                                      t('Click to notify caretaker')
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })()
+                          ) : (
+                            <span
+                              className="badge rounded-pill px-2.5 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                              style={{
+                                backgroundColor: pond.statusBg,
+                                color: pond.statusColor,
+                                border: `1px solid ${pond.statusBorder}`,
+                                fontSize: '0.73rem',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: '50%',
+                                  backgroundColor: pond.statusColor,
+                                }}
+                              />
+                              {pond.statusDisplay}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 text-secondary fw-medium">
                           {pond.assigned_caretaker_name || t('Unassigned')}
-                        </strong>
-                      </div>
-                    </div>
-
-                    {/* 3, 4, 5, 6. The 4 Core Metrics: Day of Culture, Shrimp Weight, Feeding Consumption, Remaining Feed */}
-                    <div className="row gx-3 gy-3" style={{ rowGap: '12px' }}>
-                      {/* 3. Day of Culture (DOC) - Emerald Bio-Growth */}
-                      <div className="col-6">
-                        <div
-                          className="pond-metric-card pond-metric-card-doc rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                          style={{
-                            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ECFDF5',
-                            border: isDark ? '1.5px solid rgba(52, 211, 153, 0.4)' : '1.5px solid #86EFAC',
-                            borderRadius: '14px',
-                            minHeight: '88px',
-                            boxShadow: isDark ? '0 2px 8px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(16, 185, 129, 0.08)',
-                          }}
-                        >
-                          <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span
-                              className="fw-bold text-uppercase"
-                              style={{ fontSize: '0.68rem', letterSpacing: '0.03em', color: isDark ? '#6EE7B7' : '#047857' }}
-                            >
-                              {t('Day of Culture')}
-                            </span>
-                            <div
-                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                color: isDark ? '#34D399' : '#059669',
-                                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.28)' : '#D1FAE5',
-                                border: isDark ? '1.5px solid rgba(52, 211, 153, 0.35)' : '1.5px solid #86EFAC',
-                              }}
-                            >
-                              <FaCalendarAlt size={11} />
+                        </td>
+                        <td className="py-2.5">
+                          <button
+                            type="button"
+                            className="btn btn-sm rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                            style={{
+                              backgroundColor: isDocExpanded ? '#FC563C' : 'rgba(252, 86, 60, 0.1)',
+                              color: isDocExpanded ? '#FFFFFF' : '#FC563C',
+                              border: '1px solid rgba(252, 86, 60, 0.35)',
+                              fontSize: '0.78rem',
+                            }}
+                            onClick={() => setExpandedDocPondId(isDocExpanded ? null : pond.id)}
+                            title={t('Click to show 4 pond actions')}
+                          >
+                            <FaCalendarAlt size={11} />
+                            {pond.doc !== null ? `${pond.doc} ${t('days')}` : '-'}
+                          </button>
+                        </td>
+                        <td className="py-2.5 fw-semibold text-dark">
+                          {pond.weightG > 0 ? `${formatNumber(pond.weightG, 1)} g` : '—'}
+                        </td>
+                        <td className="py-2.5 fw-bold" style={{ color: '#FC563C' }}>
+                          {formatNumber(pond.consumedKg, 0)} kg
+                        </td>
+                        <td className="pe-3 py-2.5 text-end fw-semibold text-secondary">
+                          {formatNumber(pond.remainingKg, 0)} kg
+                        </td>
+                      </tr>
+                      {isDocExpanded && (
+                        <tr style={{ backgroundColor: isDark ? 'rgba(252, 86, 60, 0.08)' : '#FFF7F5' }}>
+                          <td colSpan="7" className="px-3 py-2.5">
+                            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                              <span className="extra-small fw-bold text-dark">
+                                {pond.pond_name} — {t('Day of Culture')} {pond.doc !== null ? pond.doc : '-'}:
+                              </span>
+                              <div className="d-flex align-items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                                  style={orangeBtnStyle}
+                                  onClick={() => setSelectedPond(pond)}
+                                >
+                                  <FaEye size={11} /> {t('View Details')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                                  style={orangeBtnStyle}
+                                  onClick={() => setCalendarModalPond(pond)}
+                                >
+                                  <FaCalendarAlt size={11} /> {t('Cycle Calendar')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                                  style={orangeBtnStyle}
+                                  onClick={() => openEditPondModal(pond)}
+                                >
+                                  <FaEdit size={11} /> {t('Edit Pond')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm rounded-pill px-3 py-1 fw-bold d-inline-flex align-items-center gap-1.5"
+                                  style={orangeBtnStyle}
+                                  onClick={() => handleDeletePond(pond)}
+                                >
+                                  <FaTrash size={11} /> {t('Delete Pond')}
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="d-flex align-items-baseline gap-1 mt-1">
-                            <span className="fw-extrabold" style={{ color: isDark ? '#10B981' : '#047857', fontSize: '1.45rem', lineHeight: 1.1 }}>
-                              {pond.doc !== null ? pond.doc : '-'}
-                            </span>
-                            <span className="fw-bold extra-small" style={{ color: isDark ? '#6EE7B7' : '#059669' }}>
-                              {t('days')}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 6. Shrimp Weight in Grams - Royal Violet/Purple */}
-                      <div className="col-6">
-                        <div
-                          className="pond-metric-card pond-metric-card-weight rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                          style={{
-                            backgroundColor: isDark ? 'rgba(124, 58, 237, 0.16)' : '#FAF5FF',
-                            border: isDark ? '1.5px solid rgba(167, 139, 250, 0.45)' : '1.5px solid #DDD6FE',
-                            borderRadius: '14px',
-                            minHeight: '88px',
-                            boxShadow: isDark ? '0 2px 8px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(124, 58, 237, 0.08)',
-                          }}
-                        >
-                          <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span
-                              className="fw-bold text-uppercase"
-                              style={{ fontSize: '0.68rem', letterSpacing: '0.03em', color: isDark ? '#C4B5FD' : '#6D28D9' }}
-                            >
-                              {t('Shrimp Weight')}
-                            </span>
-                            <div
-                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                color: isDark ? '#C4B5FD' : '#7C3AED',
-                                backgroundColor: isDark ? 'rgba(124, 58, 237, 0.28)' : '#EDE9FE',
-                                border: isDark ? '1.5px solid rgba(167, 139, 250, 0.4)' : '1.5px solid #C4B5FD',
-                              }}
-                            >
-                              <FaWeightHanging size={11} />
-                            </div>
-                          </div>
-                          <div className="d-flex align-items-baseline gap-1 mt-1">
-                            <span className="fw-extrabold" style={{ color: isDark ? '#A78BFA' : '#6D28D9', fontSize: '1.45rem', lineHeight: 1.1 }}>
-                              {pond.weightG > 0 ? formatNumber(pond.weightG, 1) : '—'}
-                            </span>
-                            <span className="fw-bold extra-small" style={{ color: isDark ? '#C4B5FD' : '#7C3AED' }}>
-                              {pond.weightG > 0 ? 'grams' : ''}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 4. Feeding Consumption - Signature Shrimp Coral Orange */}
-                      <div className="col-6">
-                        <div
-                          className="pond-metric-card pond-metric-card-feeding rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                          style={{
-                            backgroundColor: isDark ? 'rgba(252, 86, 60, 0.16)' : '#FFF1EE',
-                            border: isDark ? '1.5px solid rgba(252, 86, 60, 0.45)' : '1.5px solid #FFAB9D',
-                            borderRadius: '14px',
-                            minHeight: '88px',
-                            boxShadow: isDark ? '0 2px 8px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(252, 86, 60, 0.08)',
-                          }}
-                        >
-                          <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span
-                              className="fw-bold text-uppercase"
-                              style={{ fontSize: '0.68rem', letterSpacing: '0.03em', color: isDark ? '#FF8A75' : '#C2410C' }}
-                            >
-                              {t('Feeding Consumption')}
-                            </span>
-                            <div
-                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                color: isDark ? '#FF8A75' : '#FC563C',
-                                backgroundColor: isDark ? 'rgba(252, 86, 60, 0.28)' : '#FFE2DC',
-                                border: isDark ? '1.5px solid rgba(252, 86, 60, 0.4)' : '1.5px solid #FFAB9D',
-                              }}
-                            >
-                              <FaUtensils size={11} />
-                            </div>
-                          </div>
-                          <div className="d-flex align-items-baseline gap-1 mt-1">
-                            <span className="fw-extrabold" style={{ color: isDark ? '#FC563C' : '#FC563C', fontSize: '1.45rem', lineHeight: 1.1 }}>
-                              {formatNumber(pond.consumedKg, 0)}
-                            </span>
-                            <span className="fw-bold extra-small" style={{ color: isDark ? '#FF8A75' : '#C2410C' }}>
-                              kg
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 5. Remaining Feed - Ocean Azure Blue */}
-                      <div className="col-6">
-                        <div
-                          className="pond-metric-card pond-metric-card-remaining rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                          style={{
-                            backgroundColor: isDark ? 'rgba(2, 132, 199, 0.16)' : '#F0F9FF',
-                            border: isDark ? '1.5px solid rgba(56, 189, 248, 0.45)' : '1.5px solid #7DD3FC',
-                            borderRadius: '14px',
-                            minHeight: '88px',
-                            boxShadow: isDark ? '0 2px 8px rgba(0, 0, 0, 0.25)' : '0 1px 3px rgba(2, 132, 199, 0.08)',
-                          }}
-                        >
-                          <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span
-                              className="fw-bold text-uppercase"
-                              style={{ fontSize: '0.68rem', letterSpacing: '0.03em', color: isDark ? '#7DD3FC' : '#0369A1' }}
-                            >
-                              {t('Remaining Feed')}
-                            </span>
-                            <div
-                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                color: isDark ? '#38BDF8' : '#0284C7',
-                                backgroundColor: isDark ? 'rgba(2, 132, 199, 0.28)' : '#E0F2FE',
-                                border: isDark ? '1.5px solid rgba(56, 189, 248, 0.4)' : '1.5px solid #7DD3FC',
-                              }}
-                            >
-                              <FaBalanceScale size={11} />
-                            </div>
-                          </div>
-                          <div className="d-flex align-items-baseline gap-1 mt-1">
-                            <span className="fw-extrabold" style={{ color: isDark ? '#38BDF8' : '#0284C7', fontSize: '1.45rem', lineHeight: 1.1 }}>
-                              {formatNumber(pond.remainingKg, 0)}
-                            </span>
-                            <span className="fw-bold extra-small" style={{ color: isDark ? '#7DD3FC' : '#0369A1' }}>
-                              kg
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
