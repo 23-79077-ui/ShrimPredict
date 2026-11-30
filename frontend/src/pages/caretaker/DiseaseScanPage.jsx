@@ -1765,21 +1765,21 @@ export default function DiseaseScanPage() {
 
     : resultName.includes('white spot') || resultName.includes('wssv')
 
-    ? 'diseaseScan.result.diagnosisWssv'
+      ? 'diseaseScan.result.diagnosisWssv'
 
-    : resultName.includes('black gill')
+      : resultName.includes('black gill')
 
-    ? 'diseaseScan.result.diagnosisBlackGill'
+        ? 'diseaseScan.result.diagnosisBlackGill'
 
-    : resultName.includes('vibriosis')
+        : resultName.includes('vibriosis')
 
-    ? 'diseaseScan.result.diagnosisVibriosis'
+          ? 'diseaseScan.result.diagnosisVibriosis'
 
-    : resultName.includes('needs review')
+          : resultName.includes('needs review')
 
-    ? 'diseaseScan.result.diagnosisNeedsReview'
+            ? 'diseaseScan.result.diagnosisNeedsReview'
 
-    : null;
+            : null;
 
   const localizedDiseaseTitle = isFilipino && diagnosisKey
 
@@ -1832,17 +1832,17 @@ export default function DiseaseScanPage() {
 
       : healthStatus === 'Uncertain'
 
-      ? t('diseaseScan.result.descriptionUncertain', 'Hindi matiyak ang resulta. Kumuha ng mas malinaw na larawan at suriin muli ang hipon.')
+        ? t('diseaseScan.result.descriptionUncertain', 'Hindi matiyak ang resulta. Kumuha ng mas malinaw na larawan at suriin muli ang hipon.')
 
-      : !shrimpDetected
+        : !shrimpDetected
 
-      ? t('diseaseScan.result.descriptionNoShrimp', 'Walang nakitang hipon sa larawan. Kumuha o mag-upload ng malinaw na larawan ng hipon.')
+          ? t('diseaseScan.result.descriptionNoShrimp', 'Walang nakitang hipon sa larawan. Kumuha o mag-upload ng malinaw na larawan ng hipon.')
 
-      : imageQuality === 'Poor Image Quality'
+          : imageQuality === 'Poor Image Quality'
 
-      ? t('diseaseScan.result.descriptionPoorQuality', 'Malabo o hindi sapat ang kalidad ng larawan. Kumuha muli ng malinaw at maliwanag na larawan ng hipon.')
+            ? t('diseaseScan.result.descriptionPoorQuality', 'Malabo o hindi sapat ang kalidad ng larawan. Kumuha muli ng malinaw at maliwanag na larawan ng hipon.')
 
-      : t('diseaseScan.result.descriptionDisease', 'May nakitang posibleng palatandaan ng sakit. Sundin ang mga inirerekomendang hakbang sa ibaba.')
+            : t('diseaseScan.result.descriptionDisease', 'May nakitang posibleng palatandaan ng sakit. Sundin ang mga inirerekomendang hakbang sa ibaba.')
 
     : descriptionText || (
 
@@ -1852,17 +1852,17 @@ export default function DiseaseScanPage() {
 
         : healthStatus === 'Uncertain'
 
-        ? t('diseaseScan.result.descriptionUncertain', 'The result is inconclusive. Take a clearer photo and scan the shrimp again.')
+          ? t('diseaseScan.result.descriptionUncertain', 'The result is inconclusive. Take a clearer photo and scan the shrimp again.')
 
-        : !shrimpDetected
+          : !shrimpDetected
 
-        ? t('diseaseScan.result.descriptionNoShrimp', 'No shrimp was detected in the image. Take or upload a clear photo of a shrimp.')
+            ? t('diseaseScan.result.descriptionNoShrimp', 'No shrimp was detected in the image. Take or upload a clear photo of a shrimp.')
 
-        : imageQuality === 'Poor Image Quality'
+            : imageQuality === 'Poor Image Quality'
 
-        ? t('diseaseScan.result.descriptionPoorQuality', 'The image is blurry or its quality is insufficient. Retake a clear, well-lit photo of the shrimp.')
+              ? t('diseaseScan.result.descriptionPoorQuality', 'The image is blurry or its quality is insufficient. Retake a clear, well-lit photo of the shrimp.')
 
-        : t('diseaseScan.result.descriptionDisease', 'Possible signs of disease were detected. Follow the recommended steps below.')
+              : t('diseaseScan.result.descriptionDisease', 'Possible signs of disease were detected. Follow the recommended steps below.')
 
     );
 
@@ -1874,17 +1874,17 @@ export default function DiseaseScanPage() {
 
       : resultName.includes('white spot') || resultName.includes('wssv')
 
-      ? [t('diseaseScan.result.recommendWssv', 'Ihiwalay agad ang palaisdaan, ihinto ang paglilipat ng hipon o tubig, at kumonsulta sa espesyalista sa aquaculture.')]
+        ? [t('diseaseScan.result.recommendWssv', 'Ihiwalay agad ang palaisdaan, ihinto ang paglilipat ng hipon o tubig, at kumonsulta sa espesyalista sa aquaculture.')]
 
-      : resultName.includes('black gill')
+        : resultName.includes('black gill')
 
-      ? [t('diseaseScan.result.recommendBlackGill', 'Pagbutihin ang pagsasala at kalidad ng tubig. Bantayan nang mabuti ang hasang ng hipon.')]
+          ? [t('diseaseScan.result.recommendBlackGill', 'Pagbutihin ang pagsasala at kalidad ng tubig. Bantayan nang mabuti ang hasang ng hipon.')]
 
-      : resultName.includes('vibriosis')
+          : resultName.includes('vibriosis')
 
-      ? [t('diseaseScan.result.recommendVibriosis', 'Bawasan ang stress ng hipon, pagbutihin ang kalinisan, at kumonsulta sa espesyalista tungkol sa pakain at kalidad ng tubig.')]
+            ? [t('diseaseScan.result.recommendVibriosis', 'Bawasan ang stress ng hipon, pagbutihin ang kalinisan, at kumonsulta sa espesyalista tungkol sa pakain at kalidad ng tubig.')]
 
-      : [t('diseaseScan.result.recommendMonitor', 'Subaybayan nang mabuti ang hipon, kumuha ng malinaw na larawan para sa muling pagsusuri, at kumonsulta sa espesyalista kung magpatuloy ang mga sintomas.')]
+            : [t('diseaseScan.result.recommendMonitor', 'Subaybayan nang mabuti ang hipon, kumuha ng malinaw na larawan para sa muling pagsusuri, at kumonsulta sa espesyalista kung magpatuloy ang mga sintomas.')]
 
     : recommendations;
 
@@ -1894,9 +1894,9 @@ export default function DiseaseScanPage() {
 
     : imageQuality === 'Poor Image Quality'
 
-    ? t('diseaseScan.result.poorQualityMessage', 'Upload or capture a clearer photo of the shrimp.')
+      ? t('diseaseScan.result.poorQualityMessage', 'Upload or capture a clearer photo of the shrimp.')
 
-    : t('diseaseScan.result.uncertainMessage', 'The shrimp condition could not be identified with confidence. Upload or capture a clearer photo.');
+      : t('diseaseScan.result.uncertainMessage', 'The shrimp condition could not be identified with confidence. Upload or capture a clearer photo.');
 
 
 
@@ -2150,11 +2150,9 @@ export default function DiseaseScanPage() {
 
                       type="button"
 
-                      className={`btn btn-sm rounded-pill px-3 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${
+                      className={`btn btn-sm rounded-pill px-3 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${isSelected ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
 
-                        isSelected ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
-
-                      }`}
+                        }`}
 
                       onClick={() => setSelectedPond(pName)}
 
@@ -2269,32 +2267,31 @@ export default function DiseaseScanPage() {
                           backgroundColor: scanning
                             ? '#EFF6FF'
                             : (previewLoading || (image && !previewCount))
-                            ? '#FEF3C7'
-                            : (previewCount?.is_crayfish || previewCount?.is_cooked)
-                            ? '#FEF2F2'
-                            : previewCount?.state === 'uncertain'
-                            ? '#FEF3C7'
-                            : (previewCount?.detected ? '#F0FDF4' : '#FEF2F2'),
+                              ? '#FEF3C7'
+                              : (previewCount?.is_crayfish || previewCount?.is_cooked)
+                                ? '#FEF2F2'
+                                : previewCount?.state === 'uncertain'
+                                  ? '#FEF3C7'
+                                  : (previewCount?.detected ? '#F0FDF4' : '#FEF2F2'),
                           color: scanning
                             ? '#2563EB'
                             : (previewLoading || (image && !previewCount))
-                            ? '#D97706'
-                            : (previewCount?.is_crayfish || previewCount?.is_cooked)
-                            ? '#DC2626'
-                            : previewCount?.state === 'uncertain'
-                            ? '#D97706'
-                            : (previewCount?.detected ? '#16A34A' : '#DC2626'),
-                          border: `1px solid ${
-                            scanning
+                              ? '#D97706'
+                              : (previewCount?.is_crayfish || previewCount?.is_cooked)
+                                ? '#DC2626'
+                                : previewCount?.state === 'uncertain'
+                                  ? '#D97706'
+                                  : (previewCount?.detected ? '#16A34A' : '#DC2626'),
+                          border: `1px solid ${scanning
                               ? '#93C5FD'
                               : (previewLoading || (image && !previewCount))
-                              ? '#FDE68A'
-                              : (previewCount?.is_crayfish || previewCount?.is_cooked)
-                              ? '#FCA5A5'
-                              : previewCount?.state === 'uncertain'
-                              ? '#FDE68A'
-                              : (previewCount?.detected ? '#BBF7D0' : '#FECACA')
-                          }`,
+                                ? '#FDE68A'
+                                : (previewCount?.is_crayfish || previewCount?.is_cooked)
+                                  ? '#FCA5A5'
+                                  : previewCount?.state === 'uncertain'
+                                    ? '#FDE68A'
+                                    : (previewCount?.detected ? '#BBF7D0' : '#FECACA')
+                            }`,
                         }}
                       >
                         {(() => {
@@ -2620,593 +2617,593 @@ export default function DiseaseScanPage() {
 
               <>
 
-                  {!result && (
+                {!result && (
 
-                    <div
+                  <div
 
-                      className="disease-guide-panel p-3 p-md-4 rounded-3 flex-grow-1 caretaker-telemetry-cluster"
+                    className="disease-guide-panel p-3 p-md-4 rounded-3 flex-grow-1 caretaker-telemetry-cluster"
 
-                      style={{
+                    style={{
 
-                        backgroundColor: isDark ? '#1E293B' : undefined,
+                      backgroundColor: isDark ? '#1E293B' : undefined,
 
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : undefined
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : undefined
 
-                      }}
+                    }}
 
-                      aria-live="polite"
+                    aria-live="polite"
 
-                    >
+                  >
 
-                      <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+                    <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
 
-                        <div>
+                      <div>
 
-                          <span className="disease-guide-eyebrow">{t('diseaseScan.guide.eyebrow', 'QUICK GUIDE')}</span>
+                        <span className="disease-guide-eyebrow">{t('diseaseScan.guide.eyebrow', 'QUICK GUIDE')}</span>
 
-                          <h6 className="fw-bold mt-1 mb-1" style={{ color: isDark ? '#FFFFFF' : '#0B2C5F' }}>{t('diseaseScan.guide.title', 'How to scan for shrimp disease')}</h6>
+                        <h6 className="fw-bold mt-1 mb-1" style={{ color: isDark ? '#FFFFFF' : '#0B2C5F' }}>{t('diseaseScan.guide.title', 'How to scan for shrimp disease')}</h6>
 
-                          <p className="extra-small mb-0" style={{ color: isDark ? '#CBD5E1' : '#64748B' }}>{t('diseaseScan.guide.subtitle', 'Complete these two steps to view the health assessment.')}</p>
+                        <p className="extra-small mb-0" style={{ color: isDark ? '#CBD5E1' : '#64748B' }}>{t('diseaseScan.guide.subtitle', 'Complete these two steps to view the health assessment.')}</p>
 
-                        </div>
+                      </div>
 
-                        <span className={`disease-guide-progress ${result ? 'is-complete' : ''}`}>
+                      <span className={`disease-guide-progress ${result ? 'is-complete' : ''}`}>
 
-                          {result
+                        {result
 
-                            ? t('diseaseScan.guide.complete', 'Complete')
+                          ? t('diseaseScan.guide.complete', 'Complete')
 
-                            : scanning
+                          : scanning
 
                             ? t('diseaseScan.guide.scanning', 'Scanning…')
 
                             : image && scanReady
 
-                            ? t('diseaseScan.guide.stepTwoOfTwo', 'Step 2 of 2')
+                              ? t('diseaseScan.guide.stepTwoOfTwo', 'Step 2 of 2')
 
-                            : image
+                              : image
 
-                            ? t('diseaseScan.guide.stepOneComplete', 'Step 1 complete')
+                                ? t('diseaseScan.guide.stepOneComplete', 'Step 1 complete')
 
-                            : t('diseaseScan.guide.stepOneOfTwo', 'Step 1 of 2')}
+                                : t('diseaseScan.guide.stepOneOfTwo', 'Step 1 of 2')}
 
-                        </span>
+                      </span>
 
-                      </div>
+                    </div>
 
 
 
-                      <div className={`disease-guide-step ${image ? 'is-complete' : 'is-active'}`}>
+                    <div className={`disease-guide-step ${image ? 'is-complete' : 'is-active'}`}>
 
-                        <div className="disease-guide-step-marker">
+                      <div className="disease-guide-step-marker">
 
-                          {image ? <FaCheck /> : <span>1</span>}
-
-                        </div>
-
-                        <div className="flex-grow-1">
-
-                          <div className="disease-guide-step-title">{t('diseaseScan.guide.stepOneTitle', 'Add a shrimp photo')}</div>
-
-                          <p className="disease-guide-step-copy">
-
-                            {t('diseaseScan.guide.stepOneCopy', 'Choose the correct pond above, then use Capture Photo or Upload Image. You can also drag a photo into the camera frame.')}
-
-                          </p>
-
-                          <div className="disease-guide-tip">
-
-                            <FaInfoCircle />
-
-                            <span>{t('diseaseScan.guide.photoTip', 'For a clearer check, use a well-lit, in-focus photo of raw shrimp and keep the shrimp centered.')}</span>
-
-                          </div>
-
-                        </div>
+                        {image ? <FaCheck /> : <span>1</span>}
 
                       </div>
 
+                      <div className="flex-grow-1">
 
+                        <div className="disease-guide-step-title">{t('diseaseScan.guide.stepOneTitle', 'Add a shrimp photo')}</div>
 
-                      <div className={`disease-guide-step ${result ? 'is-complete' : scanReady || scanning ? 'is-active' : 'is-waiting'}`}>
+                        <p className="disease-guide-step-copy">
 
-                        <div className="disease-guide-step-marker">
+                          {t('diseaseScan.guide.stepOneCopy', 'Choose the correct pond above, then use Capture Photo or Upload Image. You can also drag a photo into the camera frame.')}
 
-                          {result ? <FaCheck /> : scanning ? <FaSpinner className="disease-spin" /> : <span>2</span>}
+                        </p>
+
+                        <div className="disease-guide-tip">
+
+                          <FaInfoCircle />
+
+                          <span>{t('diseaseScan.guide.photoTip', 'For a clearer check, use a well-lit, in-focus photo of raw shrimp and keep the shrimp centered.')}</span>
 
                         </div>
 
-                        <div className="flex-grow-1">
+                      </div>
 
-                          <div className="disease-guide-step-title">
+                    </div>
 
-                            {result
 
-                              ? t('diseaseScan.guide.stepTwoComplete', 'Review your scan')
 
-                              : scanning
+                    <div className={`disease-guide-step ${result ? 'is-complete' : scanReady || scanning ? 'is-active' : 'is-waiting'}`}>
+
+                      <div className="disease-guide-step-marker">
+
+                        {result ? <FaCheck /> : scanning ? <FaSpinner className="disease-spin" /> : <span>2</span>}
+
+                      </div>
+
+                      <div className="flex-grow-1">
+
+                        <div className="disease-guide-step-title">
+
+                          {result
+
+                            ? t('diseaseScan.guide.stepTwoComplete', 'Review your scan')
+
+                            : scanning
 
                               ? t('diseaseScan.guide.stepTwoScanning', 'Checking the shrimp photo')
 
                               : t('diseaseScan.guide.stepTwoReady', 'Run the disease scan')}
 
-                          </div>
+                        </div>
 
-                          <p className="disease-guide-step-copy">
+                        <p className="disease-guide-step-copy">
 
-                            {result
+                          {result
 
-                              ? t('diseaseScan.guide.stepTwoCompleteCopy', 'Both steps are complete. Your detection, image quality, and health assessment are shown below.')
+                            ? t('diseaseScan.guide.stepTwoCompleteCopy', 'Both steps are complete. Your detection, image quality, and health assessment are shown below.')
 
-                              : scanning
+                            : scanning
 
                               ? t('diseaseScan.guide.stepTwoScanningCopy', 'The image is being analyzed. Keep this page open while the scan finishes.')
 
                               : t('diseaseScan.guide.stepTwoReadyCopy', 'Once the photo is selected, the system automatically analyzes and classifies shrimp health.')}
 
-                          </p>
+                        </p>
 
-                          {image && !scanReady && !scanning && (
+                        {image && !scanReady && !scanning && (
 
-                            <div className="disease-guide-tip is-warning">
+                          <div className="disease-guide-tip is-warning">
 
-                              <FaInfoCircle />
+                            <FaInfoCircle />
 
-                              <span>
+                            <span>
 
-                                {previewLoading
+                              {previewLoading
 
-                                  ? t('diseaseScan.guide.imageChecking', 'Checking the uploaded image for a shrimp…')
+                                ? t('diseaseScan.guide.imageChecking', 'Checking the uploaded image for a shrimp…')
 
-                                  : t('diseaseScan.guide.imageNotReady', 'This image is not ready to scan. Try a clear photo of raw shrimp.')}
+                                : t('diseaseScan.guide.imageNotReady', 'This image is not ready to scan. Try a clear photo of raw shrimp.')}
 
-                              </span>
+                            </span>
 
-                            </div>
+                          </div>
 
-                          )}
-
-                        </div>
+                        )}
 
                       </div>
 
-
-
-                      {!image && (
-
-                        <div
-
-                          className="disease-guide-footer"
-
-                          style={{
-
-                            backgroundColor: isDark ? 'rgba(15, 23, 42, 0.65)' : undefined,
-
-                            color: isDark ? '#CBD5E1' : undefined,
-
-                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : undefined,
-
-                          }}
-
-                        >
-
-                          <FaCamera />
-
-                          <span>{t('diseaseScan.guide.footer', 'Start with either photo option beside this guide. Step 2 will unlock when your image is ready.')}</span>
-
-                        </div>
-
-                      )}
-
                     </div>
 
-                  )}
+
+
+                    {!image && (
+
+                      <div
+
+                        className="disease-guide-footer"
+
+                        style={{
+
+                          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.65)' : undefined,
+
+                          color: isDark ? '#CBD5E1' : undefined,
+
+                          border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : undefined,
+
+                        }}
+
+                      >
+
+                        <FaCamera />
+
+                        <span>{t('diseaseScan.guide.footer', 'Start with either photo option beside this guide. Step 2 will unlock when your image is ready.')}</span>
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                )}
 
 
 
-                  {result && (
+                {result && (
 
-                    <div className="d-flex flex-column gap-3">
+                  <div className="d-flex flex-column gap-3">
 
-                      {/* Stage Status Badges */}
+                    {/* Stage Status Badges */}
 
-                      <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
 
-                        <span
+                      <span
 
-                          className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5 d-inline-flex align-items-center gap-1.5"
+                        className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5 d-inline-flex align-items-center gap-1.5"
 
-                          style={
+                        style={
 
-                            shrimpDetected
+                          shrimpDetected
 
-                              ? { backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }
+                            ? { backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }
 
-                              : { backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
+                            : { backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
 
-                          }
+                        }
 
-                        >
+                      >
 
-                          <FaShieldAlt /> {t('diseaseScan.result.shrimpDetected', 'Shrimp Detected')}: {shrimpDetected
+                        <FaShieldAlt /> {t('diseaseScan.result.shrimpDetected', 'Shrimp Detected')}: {shrimpDetected
 
-                            ? t('diseaseScan.result.yes', 'Yes')
+                          ? t('diseaseScan.result.yes', 'Yes')
 
-                            : t('diseaseScan.result.no', 'No')}
+                          : t('diseaseScan.result.no', 'No')}
 
-                        </span>
+                      </span>
 
-                        <span
+                      <span
 
-                          className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5 d-inline-flex align-items-center gap-1.5"
+                        className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5 d-inline-flex align-items-center gap-1.5"
 
-                          style={
+                        style={
 
-                            imageQuality === 'Good Quality'
+                          imageQuality === 'Good Quality'
 
-                              ? { backgroundColor: 'rgba(252, 86, 60, 0.07)', color: '#FC563C', border: '1px solid rgba(252, 86, 60, 0.16)' }
+                            ? { backgroundColor: 'rgba(252, 86, 60, 0.07)', color: '#FC563C', border: '1px solid rgba(252, 86, 60, 0.16)' }
 
-                              : { backgroundColor: '#E9E4E0', color: '#FC563C', border: '1px solid #6E7575' }
+                            : { backgroundColor: '#E9E4E0', color: '#FC563C', border: '1px solid #6E7575' }
 
-                          }
+                        }
 
-                        >
+                      >
 
-                          {t('diseaseScan.result.qualityLabel', 'Quality')}: {localizedImageQuality}
+                        {t('diseaseScan.result.qualityLabel', 'Quality')}: {localizedImageQuality}
 
-                        </span>
+                      </span>
 
-                        <span
+                      <span
 
-                          className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5"
+                        className="badge rounded-pill extra-small fw-bold px-2.5 py-1.5"
 
-                          style={
+                        style={
 
-                            healthStatus === 'Healthy'
+                          healthStatus === 'Healthy'
 
-                              ? { backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }
+                            ? { backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }
 
-                              : healthStatus === 'Diseased'
+                            : healthStatus === 'Diseased'
 
                               ? { backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
 
                               : { backgroundColor: '#E9E4E0', color: '#FC563C', border: '1px solid #6E7575' }
 
-                          }
+                        }
 
-                        >
+                      >
 
-                          {t('diseaseScan.result.statusLabel', 'Status')}: {localizedHealthStatus}
+                        {t('diseaseScan.result.statusLabel', 'Status')}: {localizedHealthStatus}
 
-                        </span>
-
-                      </div>
-
-
-
-                      {/* Stage 1 Failure UI */}
-
-                      {!shrimpDetected && (
-
-                        <div
-
-                          className="p-3 rounded-3 d-flex align-items-start gap-2.5"
-
-                          style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B' }}
-
-                        >
-
-                          <FaTimesCircle className="fs-5 flex-shrink-0 mt-0.5" />
-
-                          <div>
-
-                            <h6 className="fw-bold mb-1">{t('diseaseScan.result.noShrimpTitle', 'No Shrimp Detected')}</h6>
-
-                            <p className="extra-small mb-0 opacity-90">
-
-                              {localizedDiagnosisError}
-
-                            </p>
-
-                          </div>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Stage 2 Failure UI */}
-
-                      {shrimpDetected && imageQuality === 'Poor Image Quality' && (
-
-                        <div
-
-                          className="p-3 rounded-3 d-flex align-items-start gap-2.5"
-
-                          style={{ backgroundColor: '#E9E4E0', border: '1px solid #6E7575', color: '#C2410C' }}
-
-                        >
-
-                          <FaExclamationTriangle className="fs-5 flex-shrink-0 mt-0.5" />
-
-                          <div>
-
-                            <h6 className="fw-bold mb-1">{t('diseaseScan.result.poorQualityTitle', 'Poor Image Quality')}</h6>
-
-                            <p className="extra-small mb-0 opacity-90">
-
-                              {localizedDiagnosisError}
-
-                            </p>
-
-                          </div>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Stage 4 Low Confidence / Uncertain UI */}
-
-                      {shrimpDetected && imageQuality === 'Good Quality' && healthStatus === 'Uncertain' && (
-
-                        <div
-
-                          className="p-3 rounded-3 d-flex align-items-start gap-2.5"
-
-                          style={{ backgroundColor: 'rgba(252, 86, 60, 0.05)', border: '1px solid rgba(252, 86, 60, 0.16)', color: '#FC563C' }}
-
-                        >
-
-                          <FaInfoCircle className="fs-5 flex-shrink-0 mt-0.5" />
-
-                          <div>
-
-                            <h6 className="fw-bold mb-1">{t('diseaseScan.result.uncertainTitle', 'Uncertain Prediction (< 90% Confidence)')}</h6>
-
-                            <p className="extra-small mb-0 opacity-90">
-
-                              {localizedDiagnosisError}
-
-                            </p>
-
-                          </div>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Successful Prediction Details */}
-
-                      {diseaseTitle && (
-
-                        <div
-
-                          className="p-3.5 rounded-3"
-
-                          style={{
-
-                            backgroundColor: healthStatus === 'Healthy' ? '#F0FDF4' : '#E9E4E0',
-
-                            border: healthStatus === 'Healthy' ? '1px solid #BBF7D0' : '1px solid #6E7575',
-
-                          }}
-
-                        >
-
-                          <div className="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-
-                            <div>
-
-                              <span
-
-                                className="extra-small fw-bold text-uppercase tracking-wider d-block mb-0.5"
-
-                                style={{ color: healthStatus === 'Healthy' ? '#15803D' : '#FC563C' }}
-
-                              >
-
-                                {t('diseaseScan.result.primaryDiagnosis', 'Primary Diagnosis')}
-
-                              </span>
-
-                              <h4
-
-                                className="fw-extrabold mb-0 tracking-tight"
-
-                                style={{ color: healthStatus === 'Healthy' ? '#166534' : '#9A3412' }}
-
-                              >
-
-                                {localizedDiseaseTitle}
-
-                              </h4>
-
-                            </div>
-
-                          </div>
-
-
-
-                          {(localizedResultDescription || descriptionText) && (
-
-                            <p className="small text-muted mb-3" style={{ lineHeight: 1.5 }}>
-
-                              {localizedResultDescription || descriptionText}
-
-                            </p>
-
-                          )}
-
-
-
-                          <div className="d-flex justify-content-between extra-small fw-bold mb-1.5">
-
-                            <span style={{ color: '#FC563C' }}>{t('diseaseScan.result.confidenceScore', 'Confidence Score')}</span>
-
-                            <span className="fw-extrabold" style={{ color: healthStatus === 'Healthy' ? '#15803D' : '#DC2626' }}>
-
-                              {displayConfidence.toFixed(2)}%
-
-                            </span>
-
-                          </div>
-
-                          <div className="tri-progress-track mb-1" style={{ height: 10 }}>
-
-                            <div
-
-                              className={healthStatus === 'Healthy' ? 'tri-progress-bar-green' : 'tri-progress-bar-red'}
-
-                              style={{ width: `${Math.min(100, Math.max(0, displayConfidence))}%` }}
-
-                            />
-
-                          </div>
-
-                          <button
-
-                            type="button"
-
-                            className="btn btn-tri-orange btn-sm mt-3 d-inline-flex align-items-center gap-2"
-
-                            onClick={handleReportDiagnosis}
-
-                          >
-
-                            <FaFileAlt /> {t('diseaseScan.result.report', 'Report')}
-
-                          </button>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Class Probability Breakdown — hidden from UI, preserved for future use */}
-
-                      {renderedProbabilities.length > 0 && (
-
-                        <div
-
-                          className="p-3 rounded-3 d-none caretaker-computation-box"
-
-                          style={{ border: '1px solid rgba(252, 86, 60, 0.1)' }}
-
-                        >
-
-                          <div className="d-flex align-items-center justify-content-between mb-2.5">
-
-                            <h6 className="fw-bold extra-small text-uppercase tracking-wider mb-0" style={{ color: '#FC563C' }}>
-
-                              Class Probability Breakdown
-
-                            </h6>
-
-                            <span className="badge rounded-pill extra-small" style={{ backgroundColor: 'rgba(252, 86, 60, 0.06)', color: '#FC563C' }}>
-
-                              Softmax Output
-
-                            </span>
-
-                          </div>
-
-                          <div className="d-flex flex-column gap-2.5">
-
-                            {renderedProbabilities.map(([diseaseName, probScore]) => {
-
-                              const isHealthy = diseaseName.toLowerCase().includes('healthy');
-
-                              const isWssv = diseaseName.toLowerCase().includes('white spot') || diseaseName.toLowerCase().includes('wssv');
-
-                              return (
-
-                                <div key={diseaseName}>
-
-                                  <div className="d-flex justify-content-between extra-small mb-1">
-
-                                    <span className="fw-semibold">{diseaseName}</span>
-
-                                    <span className="fw-bold" style={{ color: '#FC563C' }}>{Number(probScore).toFixed(2)}%</span>
-
-                                  </div>
-
-                                  <div className="tri-progress-track" style={{ height: 6 }}>
-
-                                    <div
-
-                                      className={isHealthy ? 'tri-progress-bar-green' : isWssv ? 'tri-progress-bar-red' : 'tri-progress-bar-navy'}
-
-                                      style={{ width: `${Math.min(100, Math.max(0, Number(probScore)))}%` }}
-
-                                    />
-
-                                  </div>
-
-                                </div>
-
-                              );
-
-                            })}
-
-                          </div>
-
-                        </div>
-
-                      )}
-
-
-
-                      {/* Recommendation Box */}
-
-                      {localizedRecommendations.length > 0 && (
-
-                        <div
-
-                          className="p-3 rounded-3 caretaker-computation-box"
-
-                          style={{ border: '1px solid rgba(252, 86, 60, 0.15)' }}
-
-                        >
-
-                          <h6 className="fw-bold extra-small text-uppercase tracking-wider mb-2" style={{ color: '#FC563C' }}>
-
-                            {t('diseaseScan.result.recommendedActions', 'Recommended Actions & Farm Steps')}
-
-                          </h6>
-
-                          <ul className="ps-3 mb-0 extra-small text-secondary d-flex flex-column gap-1">
-
-                            {localizedRecommendations.map((item) => (
-
-                              <li key={item} className="fw-medium">{item}</li>
-
-                            ))}
-
-                          </ul>
-
-                        </div>
-
-                      )}
+                      </span>
 
                     </div>
 
-                  )}
 
-                </>
 
-              )}
+                    {/* Stage 1 Failure UI */}
 
-            </div>
+                    {!shrimpDetected && (
+
+                      <div
+
+                        className="p-3 rounded-3 d-flex align-items-start gap-2.5"
+
+                        style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B' }}
+
+                      >
+
+                        <FaTimesCircle className="fs-5 flex-shrink-0 mt-0.5" />
+
+                        <div>
+
+                          <h6 className="fw-bold mb-1">{t('diseaseScan.result.noShrimpTitle', 'No Shrimp Detected')}</h6>
+
+                          <p className="extra-small mb-0 opacity-90">
+
+                            {localizedDiagnosisError}
+
+                          </p>
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Stage 2 Failure UI */}
+
+                    {shrimpDetected && imageQuality === 'Poor Image Quality' && (
+
+                      <div
+
+                        className="p-3 rounded-3 d-flex align-items-start gap-2.5"
+
+                        style={{ backgroundColor: '#E9E4E0', border: '1px solid #6E7575', color: '#C2410C' }}
+
+                      >
+
+                        <FaExclamationTriangle className="fs-5 flex-shrink-0 mt-0.5" />
+
+                        <div>
+
+                          <h6 className="fw-bold mb-1">{t('diseaseScan.result.poorQualityTitle', 'Poor Image Quality')}</h6>
+
+                          <p className="extra-small mb-0 opacity-90">
+
+                            {localizedDiagnosisError}
+
+                          </p>
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Stage 4 Low Confidence / Uncertain UI */}
+
+                    {shrimpDetected && imageQuality === 'Good Quality' && healthStatus === 'Uncertain' && (
+
+                      <div
+
+                        className="p-3 rounded-3 d-flex align-items-start gap-2.5"
+
+                        style={{ backgroundColor: 'rgba(252, 86, 60, 0.05)', border: '1px solid rgba(252, 86, 60, 0.16)', color: '#FC563C' }}
+
+                      >
+
+                        <FaInfoCircle className="fs-5 flex-shrink-0 mt-0.5" />
+
+                        <div>
+
+                          <h6 className="fw-bold mb-1">{t('diseaseScan.result.uncertainTitle', 'Uncertain Prediction (< 90% Confidence)')}</h6>
+
+                          <p className="extra-small mb-0 opacity-90">
+
+                            {localizedDiagnosisError}
+
+                          </p>
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Successful Prediction Details */}
+
+                    {diseaseTitle && (
+
+                      <div
+
+                        className="p-3.5 rounded-3"
+
+                        style={{
+
+                          backgroundColor: healthStatus === 'Healthy' ? '#F0FDF4' : '#E9E4E0',
+
+                          border: healthStatus === 'Healthy' ? '1px solid #BBF7D0' : '1px solid #6E7575',
+
+                        }}
+
+                      >
+
+                        <div className="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+
+                          <div>
+
+                            <span
+
+                              className="extra-small fw-bold text-uppercase tracking-wider d-block mb-0.5"
+
+                              style={{ color: healthStatus === 'Healthy' ? '#15803D' : '#FC563C' }}
+
+                            >
+
+                              {t('diseaseScan.result.primaryDiagnosis', 'Primary Diagnosis')}
+
+                            </span>
+
+                            <h4
+
+                              className="fw-extrabold mb-0 tracking-tight"
+
+                              style={{ color: healthStatus === 'Healthy' ? '#166534' : '#9A3412' }}
+
+                            >
+
+                              {localizedDiseaseTitle}
+
+                            </h4>
+
+                          </div>
+
+                        </div>
+
+
+
+                        {(localizedResultDescription || descriptionText) && (
+
+                          <p className="small text-muted mb-3" style={{ lineHeight: 1.5 }}>
+
+                            {localizedResultDescription || descriptionText}
+
+                          </p>
+
+                        )}
+
+
+
+                        <div className="d-flex justify-content-between extra-small fw-bold mb-1.5">
+
+                          <span style={{ color: '#FC563C' }}>{t('diseaseScan.result.confidenceScore', 'Confidence Score')}</span>
+
+                          <span className="fw-extrabold" style={{ color: healthStatus === 'Healthy' ? '#15803D' : '#DC2626' }}>
+
+                            {displayConfidence.toFixed(2)}%
+
+                          </span>
+
+                        </div>
+
+                        <div className="tri-progress-track mb-1" style={{ height: 10 }}>
+
+                          <div
+
+                            className={healthStatus === 'Healthy' ? 'tri-progress-bar-green' : 'tri-progress-bar-red'}
+
+                            style={{ width: `${Math.min(100, Math.max(0, displayConfidence))}%` }}
+
+                          />
+
+                        </div>
+
+                        <button
+
+                          type="button"
+
+                          className="btn btn-tri-orange btn-sm mt-3 d-inline-flex align-items-center gap-2"
+
+                          onClick={handleReportDiagnosis}
+
+                        >
+
+                          <FaFileAlt /> {t('diseaseScan.result.report', 'Report')}
+
+                        </button>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Class Probability Breakdown — hidden from UI, preserved for future use */}
+
+                    {renderedProbabilities.length > 0 && (
+
+                      <div
+
+                        className="p-3 rounded-3 d-none caretaker-computation-box"
+
+                        style={{ border: '1px solid rgba(252, 86, 60, 0.1)' }}
+
+                      >
+
+                        <div className="d-flex align-items-center justify-content-between mb-2.5">
+
+                          <h6 className="fw-bold extra-small text-uppercase tracking-wider mb-0" style={{ color: '#FC563C' }}>
+
+                            Class Probability Breakdown
+
+                          </h6>
+
+                          <span className="badge rounded-pill extra-small" style={{ backgroundColor: 'rgba(252, 86, 60, 0.06)', color: '#FC563C' }}>
+
+                            Softmax Output
+
+                          </span>
+
+                        </div>
+
+                        <div className="d-flex flex-column gap-2.5">
+
+                          {renderedProbabilities.map(([diseaseName, probScore]) => {
+
+                            const isHealthy = diseaseName.toLowerCase().includes('healthy');
+
+                            const isWssv = diseaseName.toLowerCase().includes('white spot') || diseaseName.toLowerCase().includes('wssv');
+
+                            return (
+
+                              <div key={diseaseName}>
+
+                                <div className="d-flex justify-content-between extra-small mb-1">
+
+                                  <span className="fw-semibold">{diseaseName}</span>
+
+                                  <span className="fw-bold" style={{ color: '#FC563C' }}>{Number(probScore).toFixed(2)}%</span>
+
+                                </div>
+
+                                <div className="tri-progress-track" style={{ height: 6 }}>
+
+                                  <div
+
+                                    className={isHealthy ? 'tri-progress-bar-green' : isWssv ? 'tri-progress-bar-red' : 'tri-progress-bar-navy'}
+
+                                    style={{ width: `${Math.min(100, Math.max(0, Number(probScore)))}%` }}
+
+                                  />
+
+                                </div>
+
+                              </div>
+
+                            );
+
+                          })}
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+
+
+                    {/* Recommendation Box */}
+
+                    {localizedRecommendations.length > 0 && (
+
+                      <div
+
+                        className="p-3 rounded-3 caretaker-computation-box"
+
+                        style={{ border: '1px solid rgba(252, 86, 60, 0.15)' }}
+
+                      >
+
+                        <h6 className="fw-bold extra-small text-uppercase tracking-wider mb-2" style={{ color: '#FC563C' }}>
+
+                          {t('diseaseScan.result.recommendedActions', 'Recommended Actions & Farm Steps')}
+
+                        </h6>
+
+                        <ul className="ps-3 mb-0 extra-small text-secondary d-flex flex-column gap-1">
+
+                          {localizedRecommendations.map((item) => (
+
+                            <li key={item} className="fw-medium">{item}</li>
+
+                          ))}
+
+                        </ul>
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                )}
+
+              </>
+
+            )}
 
           </div>
 
         </div>
+
+      </div>
 
 
 
@@ -3326,7 +3323,9 @@ export default function DiseaseScanPage() {
 
               <tr>
 
-                <th className="ps-3 py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Date &amp; Time</th>
+                <th className="ps-3 py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Sample</th>
+
+                <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Date &amp; Time</th>
 
                 <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Pond</th>
 
@@ -3342,7 +3341,7 @@ export default function DiseaseScanPage() {
 
                 <tr>
 
-                  <td colSpan="3" className="text-center py-5 text-muted extra-small fw-medium">
+                  <td colSpan="4" className="text-center py-5 text-muted extra-small fw-medium">
 
                     {historySearch
 
@@ -3356,7 +3355,7 @@ export default function DiseaseScanPage() {
 
               )}
 
-              {filteredHistory.map((item) => {
+              {filteredHistory.map((item, sampleIndex) => {
 
                 const status = item.health_status || item.status;
 
@@ -3368,7 +3367,11 @@ export default function DiseaseScanPage() {
 
                   <tr key={item.id}>
 
-                    <td className="ps-3 extra-small text-muted">{formatScanDateTime(item.created_at, isFilipino)}</td>
+                    <td className="ps-3 fw-bold text-nowrap">
+                      <span className="badge rounded-pill text-bg-dark extra-small">{`Sample ${sampleIndex + 1}`}</span>
+                    </td>
+
+                    <td className="extra-small text-muted">{formatScanDateTime(item.created_at, isFilipino)}</td>
 
                     <td className="fw-bold" style={{ color: '#FC563C' }}>{item.pond_name || 'Assigned Pond'}</td>
 
@@ -3396,29 +3399,11 @@ export default function DiseaseScanPage() {
 
 
 
-        <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-3">
 
-          <span className="small text-muted me-auto">
-
-            {t('diseaseScan.bulkReport.todayActionsHint', 'Create detailed reports from today’s saved shrimp scans.')}
-
-          </span>
-
-          <button type="button" className="btn btn-tri-navy btn-sm fw-bold" onClick={() => openBulkReport('all')}>
+          <button type="button" className="btn btn-tri-navy fw-bold px-4" onClick={() => openBulkReport('all')}>
 
             {t('diseaseScan.bulkReport.allButton', 'Submit Reports')}
-
-          </button>
-
-          <button type="button" className="btn btn-outline-danger btn-sm fw-bold" onClick={() => openBulkReport('wssv')}>
-
-            {t('diseaseScan.bulkReport.wssvButton', 'Submit Today’s WSSV Scans')}
-
-          </button>
-
-          <button type="button" className="btn btn-outline-success btn-sm fw-bold" onClick={() => openBulkReport('healthy')}>
-
-            {t('diseaseScan.bulkReport.healthyButton', 'Submit Today’s Healthy Scans')}
 
           </button>
 
@@ -3468,9 +3453,9 @@ export default function DiseaseScanPage() {
 
                       : bulkReportMode === 'healthy'
 
-                      ? t('diseaseScan.bulkReport.healthyTitle', 'Review Healthy Shrimp Scan Reports')
+                        ? t('diseaseScan.bulkReport.healthyTitle', 'Review Healthy Shrimp Scan Reports')
 
-                      : t('diseaseScan.bulkReport.allTitle', 'Review Today’s Shrimp Scan Reports')}
+                        : t('diseaseScan.bulkReport.allTitle', 'Review Today’s Shrimp Scan Reports')}
 
                   </h5>
 
@@ -3506,11 +3491,7 @@ export default function DiseaseScanPage() {
 
                   <span className="fw-bold">{t('diseaseScan.bulkReport.scanCount', '{count} shrimp scan(s) selected').replace('{count}', String(bulkReportScans.length))}</span>
 
-                  <span className="badge rounded-pill bg-light text-dark border">
 
-                    {t('diseaseScan.bulkReport.eachReported', 'One report per scan')}
-
-                  </span>
 
                 </div>
 
@@ -3523,8 +3504,6 @@ export default function DiseaseScanPage() {
                       <tr>
 
                         <th className="ps-3 py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Sample</th>
-
-                        <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Image</th>
 
                         <th className="py-2.5 text-uppercase extra-small fw-bold text-muted border-0">Pond &amp; Time</th>
 
@@ -3546,8 +3525,6 @@ export default function DiseaseScanPage() {
 
                           || String(scan.disease_name || '').toLowerCase().includes('healthy');
 
-                        const imageUrl = getDiseaseScanImageUrl(scan.image_path);
-
                         return (
 
                           <tr key={scan.id}>
@@ -3559,36 +3536,6 @@ export default function DiseaseScanPage() {
                                 {t('diseaseScan.bulkReport.shrimpNumber', 'Sample')} {index + 1}
 
                               </span>
-
-                            </td>
-
-                            <td>
-
-                              {imageUrl ? (
-
-                                <img
-
-                                  src={imageUrl}
-
-                                  alt={`${t('diseaseScan.bulkReport.scanNumber', 'Sample')} ${index + 1}`}
-
-                                  className="rounded-3 border"
-
-                                  style={{ width: 64, height: 48, objectFit: 'cover' }}
-
-                                  onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
-
-                                />
-
-                              ) : (
-
-                                <div className="rounded-3 border bg-light d-flex align-items-center justify-content-center text-muted extra-small" style={{ width: 64, height: 48 }}>
-
-                                  {t('diseaseScan.bulkReport.noImage', 'No image')}
-
-                                </div>
-
-                              )}
 
                             </td>
 

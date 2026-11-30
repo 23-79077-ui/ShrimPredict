@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaCheck, FaCheckCircle, FaClipboardList, FaClock, FaExclamationCircle, FaLock, FaPlay, FaRedo, FaSpinner, FaTools, FaWater } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
@@ -139,6 +139,94 @@ export default function MyTasksPage() {
       window.removeEventListener('shrim-notification-updated', handleUpdate);
     };
   }, [loadTasks, t, today, user?.id]);
+
+  // ── Feeding Alarm: plays a tone + shows a Swal toast when a slot becomes due ──
+  const alarmFiredRef = useRef(new Set()); // tracks "date-slot" keys already alerted
+
+  useEffect(() => {
+    // Map slot label → 24h [h, m]
+    const slotTimes = {
+      '6:00 AM':  [6,  0],
+      '9:00 AM':  [9,  0],
+      '12:00 PM': [12, 0],
+      '3:00 PM':  [15, 0],
+      '6:00 PM':  [18, 0],
+    };
+
+    const playAlarm = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        // Three short beeps
+        [0, 0.35, 0.70].forEach((startOffset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime + startOffset);
+          gain.gain.setValueAtTime(0.6, ctx.currentTime + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + 0.28);
+          osc.start(ctx.currentTime + startOffset);
+          osc.stop(ctx.currentTime + startOffset + 0.30);
+        });
+      } catch (_) { /* AudioContext not supported — silent fallback */ }
+    };
+
+    const checkAlarm = () => {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const dateKey = getLocalDateString(now);
+
+      feedingSlots.forEach((slot) => {
+        const [sh, sm] = slotTimes[slot] || [];
+        if (sh === undefined) return;
+        // Fire only at HH:MM exactly (within the same minute)
+        if (h !== sh || m !== sm) return;
+
+        const alarmKey = `${dateKey}-${slot}`;
+        if (alarmFiredRef.current.has(alarmKey)) return;
+
+        // Check if ALL ponds have already logged this slot today
+        const allLogged = ponds.length > 0 && ponds.every((pond) => {
+          return feedingRecords.some((r) => {
+            const rDate = String(r.record_date || r.created_at || '').slice(0, 10);
+            return rDate === dateKey
+              && String(r.pond_id) === String(pond.id)
+              && normalizeFeedingTime(r.feeding_time) === normalizeFeedingTime(slot);
+          });
+        });
+
+        if (allLogged) {
+          alarmFiredRef.current.add(alarmKey); // already done, skip
+          return;
+        }
+
+        alarmFiredRef.current.add(alarmKey);
+        playAlarm();
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          icon: 'warning',
+          title: `🔔 Feeding Time: ${slot}`,
+          text: `It's time for the ${slot} feeding. Please log the feeding for your assigned pond(s).`,
+          showConfirmButton: true,
+          confirmButtonText: 'Go to Feeding',
+          confirmButtonColor: '#FC563C',
+          showCloseButton: true,
+          timer: 30000,
+          timerProgressBar: true,
+          customClass: { popup: 'shadow-lg rounded-4' },
+        });
+      });
+    };
+
+    checkAlarm(); // run immediately on mount
+    const interval = window.setInterval(checkAlarm, 30000); // check every 30 s
+    return () => window.clearInterval(interval);
+  }, [feedingRecords, ponds, today]);
+  // ─────────────────────────────────────────────────────────────────────────────
 
   const isPondHarvesting = (pond) => {
     if (!pond) return false;
