@@ -1165,7 +1165,7 @@ export default function PondMonitoringPage() {
         <div className="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom flex-wrap gap-2" style={{ borderColor: '#E2E8F0' }}>
           <div>
             <h5 className="fw-extrabold mb-1 tracking-tight text-dark" style={{ fontSize: '1.08rem' }}>
-              {activeChartTab === 'feed' && t('Feed Consumption vs Remaining Feed Target (kg)')}
+              {activeChartTab === 'feed' && t('Feed Consumed vs Remaining Feed (kg)')}
               {activeChartTab === 'weight' && t('Shrimp Growth & Current Body Weight (grams)')}
               {activeChartTab === 'stages' && t('Pond Culture Stages Split')}
             </h5>

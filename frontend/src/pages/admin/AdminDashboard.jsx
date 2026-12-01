@@ -2731,15 +2731,12 @@ export default function AdminDashboard() {
                                           </span>
                                         </th>
                                       ))}
-                                      <th className="py-2.5 px-3 text-end fw-bold text-uppercase extra-small text-muted" style={{ minWidth: 120 }}>
-                                        {t('Total Dispensed')}
-                                      </th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {feedHorizontalGridData.rows.length === 0 ? (
                                       <tr>
-                                        <td colSpan={feedHorizontalGridData.columns.length + 2} className="text-center py-4 text-muted extra-small">
+                                        <td colSpan={feedHorizontalGridData.columns.length + 1} className="text-center py-4 text-muted extra-small">
                                           {t('No feeding records available for current filter')}
                                         </td>
                                       </tr>
@@ -2793,77 +2790,10 @@ export default function AdminDashboard() {
                                               )}
                                             </td>
                                           ))}
-                                          <td className="py-2.5 px-3 text-end">
-                                            <div className="d-inline-flex flex-column align-items-end">
-                                              <span
-                                                className="badge rounded-pill px-2.5 py-1 fw-extrabold"
-                                                style={{
-                                                  backgroundColor: row.totalPondKg > 0 ? (isDark ? '#334155' : '#172A39') : (isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9'),
-                                                  color: row.totalPondKg > 0 ? '#FFFFFF' : '#94A3B8',
-                                                  fontSize: '0.82rem',
-                                                }}
-                                              >
-                                                {row.totalPondKg.toFixed(1)} kg
-                                              </span>
-                                              {feedHorizontalGridData.maxTotalKg > 0 && row.totalPondKg > 0 && (
-                                                <div
-                                                  className="w-100 mt-1"
-                                                  style={{
-                                                    maxWidth: 75,
-                                                    height: 4,
-                                                    backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0',
-                                                    borderRadius: 2,
-                                                    overflow: 'hidden'
-                                                  }}
-                                                >
-                                                  <div
-                                                    style={{
-                                                      width: `${Math.min(100, (row.totalPondKg / feedHorizontalGridData.maxTotalKg) * 100)}%`,
-                                                      height: '100%',
-                                                      backgroundColor: '#FC563C',
-                                                      borderRadius: 2
-                                                    }}
-                                                  />
-                                                </div>
-                                              )}
-                                            </div>
-                                          </td>
                                         </tr>
                                       ))
                                     )}
                                   </tbody>
-                                  {feedHorizontalGridData.rows.length > 0 && (
-                                    <tfoot
-                                      className="sticky-bottom shadow-2xs"
-                                      style={{
-                                        backgroundColor: isDark ? '#0F172A' : '#F8FAFC',
-                                        borderTop: isDark ? '2px solid rgba(255,255,255,0.1)' : '2px solid #E2E8F0',
-                                        zIndex: 2,
-                                      }}
-                                    >
-                                      <tr className="fw-bold">
-                                        <td className="py-2.5 px-3 text-uppercase extra-small text-secondary">
-                                          {t('Farm Daily Total')}
-                                        </td>
-                                        {feedHorizontalGridData.columns.map((col) => {
-                                          const colSum = feedHorizontalGridData.rows.reduce((sum, r) => {
-                                            const cell = r.values.find((v) => v.key === col.key);
-                                            return sum + (cell ? cell.amount : 0);
-                                          }, 0);
-                                          return (
-                                            <td key={col.key} className="py-2.5 px-2 text-center text-dark" style={{ fontSize: '0.80rem' }}>
-                                              {colSum > 0 ? `${colSum.toFixed(1)} kg` : '0 kg'}
-                                            </td>
-                                          );
-                                        })}
-                                        <td className="py-2.5 px-3 text-end">
-                                          <span className="badge rounded-pill px-3 py-1.5 fw-black text-white" style={{ backgroundColor: '#FC563C', fontSize: '0.84rem' }}>
-                                            {feedHorizontalGridData.rows.reduce((sum, r) => sum + r.totalPondKg, 0).toFixed(1)} kg
-                                          </span>
-                                        </td>
-                                      </tr>
-                                    </tfoot>
-                                  )}
                                 </table>
                               </div>
                             </div>

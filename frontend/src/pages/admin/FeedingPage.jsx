@@ -1203,6 +1203,30 @@ export default function FeedingPage() {
     }
 
     const targetPondObj = ponds.find((p) => Number(p.id) === pid);
+    const opLower = String(targetPondObj?.operational_status || '').toLowerCase().trim();
+    const stLower = String(targetPondObj?.status || '').toLowerCase().trim();
+    const readinessLower = String(targetPondObj?.harvest_readiness_status || '').toLowerCase().trim();
+    const totalFedKg = Number(targetPondObj?.total_feed_kg || 0);
+    const weightG = Number(targetPondObj?.shrimp_weight_g || 0);
+    if (
+      opLower === 'ready to harvest' ||
+      opLower === 'ready for harvest' ||
+      opLower === 'harvesting in progress' ||
+      opLower === 'recently harvested' ||
+      stLower === 'ready to harvest' ||
+      stLower === 'harvested' ||
+      readinessLower === 'ready to harvest' ||
+      (totalFedKg >= 15000 && weightG >= 23.0)
+    ) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Feeding Stopped',
+        text: `Feeding is locked because ${targetPondObj?.pond_name || 'this pond'} has reached Ready to Harvest status.`,
+        confirmButtonColor: '#16A34A',
+      });
+      return;
+    }
+
     const doc = computeDoc(targetPondObj?.stocking_date, adminLogForm.record_date);
     const isNursery = doc !== null ? (doc >= 1 && doc <= 19) : adminLogForm.product_code === 'Starter';
     const normSlot = String(adminLogForm.feeding_time || '').trim().toUpperCase().replace(/^0(\d:)/, '$1');

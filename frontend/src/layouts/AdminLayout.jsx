@@ -1092,10 +1092,10 @@ export default function AdminLayout() {
                   <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
                     <h6 className="fw-bold mb-0 text-dark" style={{ fontSize: '0.98rem', letterSpacing: '-0.01em' }}>
                       {activeLiveAlert.action_type === 'maintenance'
-                        ? `New Incident Report : ${activeLiveAlert.pond_name || 'Pond'}`
+                        ? `${t('New Incident Report')} : ${activeLiveAlert.pond_name || t('Pond')}`
                         : activeLiveAlert.action_type === 'harvest_prep'
-                          ? `Harvest Prep Started : ${activeLiveAlert.pond_name || 'Pond'}`
-                          : (activeLiveAlert.title || 'New Field Report')}
+                          ? `${t('Harvest Prep Started')} : ${activeLiveAlert.pond_name || t('Pond')}`
+                          : (activeLiveAlert.title ? t(activeLiveAlert.title) : t('New Field Report'))}
                     </h6>
                     <span
                       className="badge rounded-pill extra-small fw-semibold"
@@ -1108,7 +1108,7 @@ export default function AdminLayout() {
                         letterSpacing: '0.01em',
                       }}
                     >
-                      From Caretaker{activeLiveAlert.caretaker_name ? `: ${activeLiveAlert.caretaker_name}` : ''}
+                      {t('From Caretaker')}{activeLiveAlert.caretaker_name ? `: ${activeLiveAlert.caretaker_name}` : ''}
                     </span>
                   </div>
                 </div>
@@ -1136,7 +1136,7 @@ export default function AdminLayout() {
                     className="btn btn-sm btn-close p-1 opacity-60 hover-opacity-100 ms-1"
                     style={{ fontSize: '0.65rem' }}
                     onClick={() => handleDismissAlert(activeLiveAlert?.id)}
-                    aria-label="Close"
+                    aria-label={t('Close')}
                   />
                 </div>
               </div>

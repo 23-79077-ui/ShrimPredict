@@ -274,10 +274,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             if ($hasTargetFeed && $hasTargetWeight) {
                 $readinessCategory = 'Ready to Harvest';
                 $readiness = 100.0;
-            } else if ($totalFeed >= 13500.0 && $shrimpWeight >= 20.0) {
+            } else if ($totalFeed >= 12750.0 && $shrimpWeight >= 20.0) {
                 $readinessCategory = 'Nearly Ready';
                 $readiness = round(min(95.0, ($totalFeed / 15000.0) * 100), 2);
-            } else if ($totalFeed >= 8000.0 || $shrimpWeight >= 15.0) {
+            } else if ($totalFeed >= 9000.0 || $shrimpWeight >= 15.0) {
                 $readinessCategory = 'Developing';
                 $readiness = round(min(85.0, ($totalFeed / 15000.0) * 100), 2);
             } else {

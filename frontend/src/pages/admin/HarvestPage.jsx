@@ -144,10 +144,10 @@ export default function HarvestPage() {
   // Export CSV Handler
   const handleExportCSV = () => {
     if (predictions.length === 0) return;
-    const headers = ['Pond,Caretaker,Total Feed (kg),ABW (g),Consumed (kg),Estimated Harvest (kg),Est Tons,Progress (%),Readiness\n'];
+    const headers = ['Pond,Caretaker,Consumed (kg),ABW (g),Estimated Harvest (kg),Est Tons,Progress (%),Readiness\n'];
     const rows = predictions.map(
       (p) =>
-        `"${p.pond_name || `Pond ${p.pond_id}`}","${p.caretaker_names || 'N/A'}",${p.total_feed_consumed_kg || 0},${p.average_weight || 0},${p.total_feed_consumed_kg || 0},${p.adjusted_harvest_kg || 0},${p.predicted_harvest_tons || 0},${p.feed_progress_percentage || 0},"${p.readiness_status || ''}"`
+        `"${p.pond_name || `Pond ${p.pond_id}`}","${p.caretaker_names || 'N/A'}",${p.total_feed_consumed_kg || 0},${p.average_weight || 0},${p.adjusted_harvest_kg || 0},${p.predicted_harvest_tons || 0},${p.feed_progress_percentage || 0},"${p.readiness_status || ''}"`
     );
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -468,7 +468,7 @@ export default function HarvestPage() {
                 {t('Ready to Harvest')}: ≥15,000 kg {t('Consumed')} &amp; ≥23.0 g ABW
               </span>
               <span className="badge rounded-pill px-2.5 py-1 fw-bold" style={{ backgroundColor: '#FEF3C7', color: '#B45309', border: '1px solid rgba(217, 119, 6, 0.25)' }}>
-                {t('Nearly Ready')}: ≥85% {t('Progress')} or ≥20.0 g ABW
+                {t('Nearly Ready')}: ≥85% {t('Progress')} &amp; ≥20.0 g ABW
               </span>
               <span className="badge rounded-pill px-2.5 py-1 fw-bold" style={{ backgroundColor: '#E0F2FE', color: '#0369A1', border: '1px solid rgba(2, 132, 199, 0.25)' }}>
                 {t('Developing')}: ≥60% {t('Progress')} or ≥15.0 g ABW
@@ -487,9 +487,8 @@ export default function HarvestPage() {
                   <tr className="text-secondary extra-small text-uppercase fw-bold" style={{ letterSpacing: '0.03em' }}>
                     <th className="ps-3 py-2.5" style={{ minWidth: 75 }}>{t('Pond')}</th>
                     <th className="py-2.5" style={{ minWidth: 100 }}>{t('Caretaker')}</th>
-                    <th className="py-2.5" style={{ minWidth: 85 }}>{t('Feed Used')}</th>
-                    <th className="py-2.5" style={{ minWidth: 70 }}>{t('ABW')}</th>
                     <th className="py-2.5" style={{ minWidth: 95 }}>{t('Consumed')}</th>
+                    <th className="py-2.5" style={{ minWidth: 70 }}>{t('ABW')}</th>
                     <th className="py-2.5" style={{ minWidth: 95 }}>{t('Est. Harvest')}</th>
                     <th className="py-2.5" style={{ minWidth: 110 }}>{t('Cycle Progress')}</th>
                     <th className="py-2.5" style={{ minWidth: 135 }}>{t('Readiness')}</th>
@@ -511,7 +510,7 @@ export default function HarvestPage() {
                     if (filtered.length === 0) {
                       return (
                         <tr>
-                          <td colSpan="9" className="text-muted text-center py-5">
+                          <td colSpan="8" className="text-muted text-center py-5">
                             {t('No pond harvest predictions match the search query or filters.')}
                           </td>
                         </tr>
@@ -543,7 +542,6 @@ export default function HarvestPage() {
                             {Number(item.average_weight || 0) > 0 ? `${Number(item.average_weight).toFixed(1)} g` : '—'}
                           </span>
                         </td>
-                        <td className="small text-secondary py-2.5 fw-semibold" style={{ fontSize: '0.82rem' }}>{formatKg(item.total_feed_consumed_kg)}</td>
                         <td className="py-2.5">
                           <span className="fw-bolder text-dark d-block" style={{ fontSize: '0.86rem' }}>{formatKg(item.adjusted_harvest_kg)}</span>
                           <div className="mt-1">

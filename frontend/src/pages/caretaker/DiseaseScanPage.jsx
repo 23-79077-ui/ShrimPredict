@@ -1539,7 +1539,7 @@ export default function DiseaseScanPage() {
 
             description: [
 
-              `${t('diseaseScan.bulkReport.scanNumber', 'Shrimp scan')} #${scan.id}: ${diagnosis} (${scanStatus}).`,
+              `${t('diseaseScan.bulkReport.scanNumber', 'Sample')} #${scan.id}: ${diagnosis} (${scanStatus}).`,
 
               description,
 
@@ -2283,14 +2283,14 @@ export default function DiseaseScanPage() {
                                   ? '#D97706'
                                   : (previewCount?.detected ? '#16A34A' : '#DC2626'),
                           border: `1px solid ${scanning
-                              ? '#93C5FD'
-                              : (previewLoading || (image && !previewCount))
-                                ? '#FDE68A'
-                                : (previewCount?.is_crayfish || previewCount?.is_cooked)
-                                  ? '#FCA5A5'
-                                  : previewCount?.state === 'uncertain'
-                                    ? '#FDE68A'
-                                    : (previewCount?.detected ? '#BBF7D0' : '#FECACA')
+                            ? '#93C5FD'
+                            : (previewLoading || (image && !previewCount))
+                              ? '#FDE68A'
+                              : (previewCount?.is_crayfish || previewCount?.is_cooked)
+                                ? '#FCA5A5'
+                                : previewCount?.state === 'uncertain'
+                                  ? '#FDE68A'
+                                  : (previewCount?.detected ? '#BBF7D0' : '#FECACA')
                             }`,
                         }}
                       >
@@ -3461,7 +3461,7 @@ export default function DiseaseScanPage() {
 
                   <p className="small text-muted mb-0">
 
-                    {t('diseaseScan.bulkReport.subtitle', 'Each numbered scan will be submitted as a separate report with its saved image.')}
+                    {t('diseaseScan.bulkReport.subtitle', 'Each numbered sample will be submitted as a separate report.')}
 
                   </p>
 

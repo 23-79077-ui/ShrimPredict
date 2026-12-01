@@ -655,6 +655,25 @@ export default function MyPondPage() {
 
   const isNurseryStage = currentStage === 'nursery' || currentDoc <= 19;
 
+  const isSelectedPondHarvestReady = useMemo(() => {
+    if (!selectedPond) return false;
+    const opStatus = String(selectedPond.operational_status || '').toLowerCase().trim();
+    const pondStatus = String(selectedPond.status || '').toLowerCase().trim();
+    const readiness = String(selectedPond.harvest_readiness_status || '').toLowerCase().trim();
+    const totalFeed = Number(selectedPond.total_feed_kg || 0);
+    const weightG = Number(selectedPond.shrimp_weight_g || 0);
+    return Boolean(
+      opStatus === 'ready to harvest' ||
+      opStatus === 'ready for harvest' ||
+      opStatus === 'harvesting in progress' ||
+      opStatus === 'recently harvested' ||
+      pondStatus === 'ready to harvest' ||
+      pondStatus === 'harvested' ||
+      readiness === 'ready to harvest' ||
+      (totalFeed >= 15000 && weightG >= 23.0)
+    );
+  }, [selectedPond]);
+
   const selectedSlotRequiresMonitoring = Boolean(
     !isNurseryStage
     && previousFeedingLogForSelectedSlot
@@ -2485,18 +2504,19 @@ export default function MyPondPage() {
                         const isLoggedToday = Boolean(matchingLog);
                         const isBeingEdited = editingRecord && normalizeTime(editingRecord.feeding_time) === normalizeTime(time);
                         const isCrossedOut = isLoggedToday && !isBeingEdited;
+                        const isSlotDisabled = isCrossedOut || isSelectedPondHarvestReady;
                         const isSelected = currentForm.feedingTime === time && !isCrossedOut;
 
                         return (
                           <button
                             type="button"
                             key={time}
-                            disabled={isCrossedOut}
-                            className={`btn-time-slot ${isSelected ? 'active' : ''} ${isCrossedOut ? 'crossed-out disabled' : ''}`}
+                            disabled={isSlotDisabled}
+                            className={`btn-time-slot ${isSelected ? 'active' : ''} ${isSlotDisabled ? 'crossed-out disabled' : ''}`}
                             style={{
-                              cursor: isCrossedOut ? 'not-allowed' : 'pointer',
+                              cursor: isSlotDisabled ? 'not-allowed' : 'pointer',
                               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                              border: isCrossedOut
+                              border: isSlotDisabled
                                 ? (isDark ? '1.5px solid rgba(255, 255, 255, 0.12)' : '1.5px solid #CBD5E1')
                                 : isBeingEdited
                                   ? '2px solid #FC563C'
@@ -2504,22 +2524,22 @@ export default function MyPondPage() {
                                     ? '2px solid #FC563C'
                                     : (isDark ? '1.5px solid rgba(255, 255, 255, 0.25)' : '1.5px solid #94A3B8')),
                               borderRadius: '1rem',
-                              backgroundColor: isCrossedOut
+                              backgroundColor: isSlotDisabled
                                 ? (isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9')
                                 : isSelected
                                   ? '#FC563C'
                                   : (isDark ? '#1E293B' : '#FFFFFF'),
-                              color: isCrossedOut
+                              color: isSlotDisabled
                                 ? (isDark ? '#64748B' : '#94A3B8')
                                 : isSelected
                                   ? '#FFFFFF'
                                   : (isDark ? '#F1F5F9' : '#1E293B'),
-                              opacity: isCrossedOut ? 0.6 : 1,
-                              boxShadow: isSelected ? '0 6px 16px rgba(252, 86, 60, 0.35)' : 'none',
+                              opacity: isSlotDisabled ? 0.6 : 1,
+                              boxShadow: isSelected && !isSelectedPondHarvestReady ? '0 6px 16px rgba(252, 86, 60, 0.35)' : 'none',
                               position: 'relative',
                             }}
-                            onClick={() => !isCrossedOut && handleSelectSlot(time)}
-                            title={isCrossedOut ? `${time} has already been logged (${matchingLog.amount_kg}kg). Completed slots cannot be selected.` : `Select ${time}`}
+                            onClick={() => !isSlotDisabled && handleSelectSlot(time)}
+                            title={isSelectedPondHarvestReady ? `${selectedPond?.pond_name || 'Pond'} is Ready to Harvest — feeding locked.` : isCrossedOut ? `${time} has already been logged (${matchingLog.amount_kg}kg). Completed slots cannot be selected.` : `Select ${time}`}
                           >
                             <div className="d-flex align-items-center gap-1.5">
                               {isBeingEdited ? (
@@ -2594,7 +2614,31 @@ export default function MyPondPage() {
                       </div>
                     )}
 
-                    {allSlotsCompleted && !editingRecord && (
+                    {isSelectedPondHarvestReady && (
+                      <div
+                        className="d-flex align-items-center justify-content-between gap-2 p-3.5 mb-4 rounded-3"
+                        style={{
+                          backgroundColor: isDark ? '#172A39' : '#ECFDF5',
+                          border: isDark ? '1px solid rgba(22, 163, 74, 0.35)' : '1.5px solid #86EFAC',
+                          borderLeft: '4px solid #16A34A',
+                        }}
+                      >
+                        <div className="d-flex align-items-center gap-2.5">
+                          <div
+                            className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{ width: 32, height: 32, backgroundColor: isDark ? 'rgba(22, 163, 74, 0.2)' : '#DCFCE7', color: '#15803D' }}
+                          >
+                            <FaLock size={14} />
+                          </div>
+                          <div>
+                            <strong className="d-block" style={{ color: '#15803D' }}>Feeding Locked — Pond Ready to Harvest</strong>
+                            <span className="small text-muted">{selectedPond?.pond_name || 'This pond'} has reached harvest readiness. New feeding records are automatically stopped.</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {allSlotsCompleted && !editingRecord && !isSelectedPondHarvestReady && (
                       <div
                         className="d-flex align-items-center justify-content-between gap-2 p-3.5 mb-4 rounded-3"
                         style={{
@@ -2633,7 +2677,7 @@ export default function MyPondPage() {
                             value={currentForm.amountKg ?? ''}
                             onChange={(event) => handleChange('amountKg', event.target.value)}
                             placeholder="e.g. 4.0 (kg)"
-                            disabled={submitting || (allSlotsCompleted && !editingRecord)}
+                            disabled={submitting || isSelectedPondHarvestReady || (allSlotsCompleted && !editingRecord)}
                             style={{ fontSize: '1rem' }}
                           />
                           <span className="input-group-text bg-light text-muted fw-semibold px-3">
@@ -2675,7 +2719,7 @@ export default function MyPondPage() {
                           className="form-select fw-semibold"
                           value={currentForm.productCode || autoProductCode}
                           onChange={(event) => handleChange('productCode', event.target.value)}
-                          disabled={submitting || (allSlotsCompleted && !editingRecord)}
+                          disabled={submitting || isSelectedPondHarvestReady || (allSlotsCompleted && !editingRecord)}
                           style={{ fontSize: '0.95rem' }}
                         >
                           {productCodes.map((code) => (
@@ -2709,7 +2753,7 @@ export default function MyPondPage() {
                           className="form-select fw-semibold"
                           value={currentForm.vitaminName || defaultVitamins}
                           onChange={(event) => handleChange('vitaminName', event.target.value)}
-                          disabled={submitting || (allSlotsCompleted && !editingRecord)}
+                          disabled={submitting || isSelectedPondHarvestReady || (allSlotsCompleted && !editingRecord)}
                           style={{ fontSize: '0.95rem' }}
                         >
                           {vitaminOptions.map((vit) => (
@@ -2731,7 +2775,7 @@ export default function MyPondPage() {
                           value={currentForm.notes}
                           onChange={(event) => handleChange('notes', event.target.value)}
                           placeholder="Turbidity observations, shrimp appetite, weather notes..."
-                          disabled={submitting || (allSlotsCompleted && !editingRecord)}
+                          disabled={submitting || isSelectedPondHarvestReady || (allSlotsCompleted && !editingRecord)}
                           style={{ fontSize: '0.95rem' }}
                         />
                         <small className="text-muted extra-small d-block mt-1">
@@ -2760,30 +2804,16 @@ export default function MyPondPage() {
                             Cancel
                           </button>
                         </div>
-                      ) : (() => {
-                        const opStatus = String(selectedPond?.operational_status || '').toLowerCase();
-                        const pondStatus = String(selectedPond?.status || '').toLowerCase();
-                        const isPondHarvestReady = Boolean(
-                          selectedPond && (
-                            opStatus === 'ready to harvest' ||
-                            opStatus === 'ready for harvest' ||
-                            opStatus === 'harvesting in progress' ||
-                            opStatus === 'recently harvested' ||
-                            pondStatus === 'ready to harvest' ||
-                            pondStatus === 'harvested' ||
-                            (Number(selectedPond.total_feed_kg || 0) >= 15000 && Number(selectedPond.shrimp_weight_g || 0) >= 23.0)
-                          )
-                        );
-                        return (
+                      ) : (
                           <button
                             type="button"
-                            className={`btn btn-lg w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm ${isPondHarvestReady ? 'btn-success' : isLockedByMissedDays ? 'btn-danger' : 'btn-tri-navy'}`}
-                            disabled={submitting || isPondHarvestReady || (allSlotsCompleted && !editingRecord) || isLockedByMissedDays}
+                            className={`btn btn-lg w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm ${isSelectedPondHarvestReady ? 'btn-success' : isLockedByMissedDays ? 'btn-danger' : 'btn-tri-navy'}`}
+                            disabled={submitting || isSelectedPondHarvestReady || (allSlotsCompleted && !editingRecord) || isLockedByMissedDays}
                             onClick={handleSubmit}
                           >
                             {submitting ? (
                               'Saving...'
-                            ) : isPondHarvestReady ? (
+                            ) : isSelectedPondHarvestReady ? (
                               <>
                                 <FaCheckCircle /> Feeding Stopped — Pond Ready to Harvest
                               </>
@@ -2797,8 +2827,7 @@ export default function MyPondPage() {
                               </>
                             )}
                           </button>
-                        );
-                      })()}
+                        )}
                     </div>
 
                     {/* LOGGED FEEDS LIST FOR SELECTED DATE (With Edit & Delete) */}

@@ -29,7 +29,9 @@ import {
   FaPlay,
   FaRedo,
   FaSpinner,
-  FaTools
+  FaTools,
+  FaBell,
+  FaTimes
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { getEffectiveTheme } from '../../utils/theme';
@@ -37,6 +39,13 @@ import WaterQualityOcrModal from '../../components/WaterQualityOcrModal';
 import WaterQualityHistoryModal from '../../components/WaterQualityHistoryModal';
 
 const feedingTimes = ['6:00 AM', '9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM'];
+const slotHourMap = {
+  '6:00 AM': 6,
+  '9:00 AM': 9,
+  '12:00 PM': 12,
+  '3:00 PM': 15,
+  '6:00 PM': 18,
+};
 
 const normalizeFeedingTime = (value = '') => {
   if (!value) return '';
@@ -396,11 +405,14 @@ export default function CaretakerDashboard() {
       // Once 6:00 AM is logged, it is replaced by 9:00 AM, then 12:00 PM, 3:00 PM, 6:00 PM.
       const nextSlot = feedingTimes.find((t) => !loggedSlots.has(normalizeFeedingTime(t)));
       if (nextSlot) {
+        const slotHr = slotHourMap[normalizeFeedingTime(nextSlot)];
+        const isDue = slotHr !== undefined && new Date().getHours() >= slotHr;
         return [{
           id: `feed-${pond.id}-${activeDate}-${nextSlot}`,
           type: 'feeding',
           pond,
           slot: nextSlot,
+          isDue,
           isComplete: false,
           isLocked: false,
           isCatchUp: false,
@@ -408,7 +420,9 @@ export default function CaretakerDashboard() {
           completedSlotsCount: loggedSlots.size,
           totalSlotsCount: feedingTimes.length,
           route: '/caretaker/my-pond',
-          title: t('myTasks.feedTitle', 'Log the scheduled feeding'),
+          title: isDue
+            ? t('myTasks.feedDueTitle', `Feeding Due Now (${nextSlot})`)
+            : t('myTasks.feedTitle', 'Log the scheduled feeding'),
           detail: `${t('myTasks.feedDesc', 'Verify ration and record feed tray consumption.')} (${loggedSlots.size} of 5 completed)`,
         }];
       }
@@ -1714,9 +1728,8 @@ export default function CaretakerDashboard() {
                 </span>
                 <button
                   type="button"
-                  className={`btn btn-sm rounded-pill px-2.5 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${
-                    selectedTaskPondFilter === 'all' ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
-                  }`}
+                  className={`btn btn-sm rounded-pill px-2.5 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${selectedTaskPondFilter === 'all' ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
+                    }`}
                   onClick={() => setSelectedTaskPondFilter('all')}
                 >
                   {selectedTaskPondFilter === 'all' && <FaCheck size={9} />}
@@ -1730,9 +1743,8 @@ export default function CaretakerDashboard() {
                     <button
                       key={pond.id || pName}
                       type="button"
-                      className={`btn btn-sm rounded-pill px-2.5 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${
-                        isSelected ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
-                      }`}
+                      className={`btn btn-sm rounded-pill px-2.5 py-1 extra-small fw-bold transition-all d-inline-flex align-items-center gap-1.5 ${isSelected ? 'btn-chart-range-active shadow-xs' : 'btn-chart-range-inactive'
+                        }`}
                       onClick={() => setSelectedTaskPondFilter(pId)}
                     >
                       {isSelected && <FaCheck size={9} />}
@@ -1957,195 +1969,200 @@ export default function CaretakerDashboard() {
                     filteredTasks.map((task, index) => {
                       const isNext = index === firstIncompleteTaskIndex;
                       return (
-                      <article
-                        key={task.id}
-                        className={`rounded-3 p-3 transition-all shadow-xs ${isNext ? 'border-2' : ''}`}
-                        style={{
-                          backgroundColor: isDark ? '#253549' : '#FFFFFF',
-                          border: isNext
-                            ? '1.5px solid #FC563C'
-                            : (isDark ? '1.5px solid rgba(255, 255, 255, 0.14)' : '1.5px solid #CBD5E1'),
-                          boxShadow: isNext ? '0 2px 8px rgba(252, 86, 60, 0.25)' : (isDark ? '0 2px 6px rgba(0, 0, 0, 0.25)' : '0 1px 4px rgba(15, 23, 42, 0.04)')
-                        }}
-                      >
-                        <div className="d-flex flex-column gap-2">
-                          <div className="d-flex align-items-start gap-3">
-                            <div
-                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 32,
-                                height: 32,
-                                backgroundColor: task.isComplete
-                                  ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7')
-                                  : isNext
-                                    ? (isDark ? 'rgba(252, 86, 60, 0.2)' : '#FFF1ED')
-                                    : (isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9'),
-                                color: task.isComplete
-                                  ? (isDark ? '#4ADE80' : '#15803D')
-                                  : isNext
-                                    ? (isDark ? '#FF8A75' : '#FC563C')
-                                    : (isDark ? '#94A3B8' : '#64748B'),
-                                border: task.isComplete
-                                  ? (isDark ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid #86EFAC')
-                                  : isNext
-                                    ? (isDark ? '1px solid rgba(252, 86, 60, 0.35)' : '1px solid #FECDD3')
-                                    : (isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'),
-                                fontSize: '0.82rem'
-                              }}
-                              aria-label={task.isComplete ? t('myTasks.completed', 'Completed') : t('myTasks.notCompleted', 'Not completed')}
-                            >
-                              {task.isComplete ? <FaCheck /> : task.type === 'admin-action' ? <FaTools /> : task.type === 'water' ? <FaWater /> : <FaClock />}
-                            </div>
+                        <article
+                          key={task.id}
+                          className={`rounded-3 p-3 transition-all shadow-xs ${isNext ? 'border-2' : ''}`}
+                          style={{
+                            backgroundColor: isDark ? '#253549' : '#FFFFFF',
+                            border: isNext
+                              ? '1.5px solid #FC563C'
+                              : (isDark ? '1.5px solid rgba(255, 255, 255, 0.14)' : '1.5px solid #CBD5E1'),
+                            boxShadow: isNext ? '0 2px 8px rgba(252, 86, 60, 0.25)' : (isDark ? '0 2px 6px rgba(0, 0, 0, 0.25)' : '0 1px 4px rgba(15, 23, 42, 0.04)')
+                          }}
+                        >
+                          <div className="d-flex flex-column gap-2">
+                            <div className="d-flex align-items-start gap-3">
+                              <div
+                                className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  backgroundColor: task.isComplete
+                                    ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7')
+                                    : isNext
+                                      ? (isDark ? 'rgba(252, 86, 60, 0.2)' : '#FFF1ED')
+                                      : (isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9'),
+                                  color: task.isComplete
+                                    ? (isDark ? '#4ADE80' : '#15803D')
+                                    : isNext
+                                      ? (isDark ? '#FF8A75' : '#FC563C')
+                                      : (isDark ? '#94A3B8' : '#64748B'),
+                                  border: task.isComplete
+                                    ? (isDark ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid #86EFAC')
+                                    : isNext
+                                      ? (isDark ? '1px solid rgba(252, 86, 60, 0.35)' : '1px solid #FECDD3')
+                                      : (isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'),
+                                  fontSize: '0.82rem'
+                                }}
+                                aria-label={task.isComplete ? t('myTasks.completed', 'Completed') : t('myTasks.notCompleted', 'Not completed')}
+                              >
+                                {task.isComplete ? <FaCheck /> : task.type === 'admin-action' ? <FaTools /> : task.type === 'water' ? <FaWater /> : <FaClock />}
+                              </div>
 
-                            <div className="flex-grow-1 min-w-0">
-                              <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                <h6 className="fw-bold mb-0 text-break" style={{ fontSize: '0.88rem', lineHeight: 1.35, color: isDark ? '#FFFFFF' : '#0F172A' }}>
-                                  {task.title}
-                                </h6>
-                                <div className="d-flex align-items-center gap-1.5 flex-shrink-0">
-                                  {isNext && (
+                              <div className="flex-grow-1 min-w-0">
+                                <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                  <h6 className="fw-bold mb-0 text-break" style={{ fontSize: '0.88rem', lineHeight: 1.35, color: isDark ? '#FFFFFF' : '#0F172A' }}>
+                                    {task.title}
+                                  </h6>
+                                  <div className="d-flex align-items-center gap-1.5 flex-shrink-0">
+                                    {task.isDue && !task.isComplete && (
+                                      <span className="badge rounded-pill extra-small fw-bold px-2 py-0.5 bg-danger text-white d-inline-flex align-items-center gap-1" style={{ fontSize: '0.64rem' }}>
+                                        <FaBell size={8} /> {t('myTasks.dueNow', 'DUE NOW')}
+                                      </span>
+                                    )}
+                                    {isNext && (
+                                      <span
+                                        className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
+                                        style={{
+                                          backgroundColor: isDark ? 'rgba(252, 86, 60, 0.22)' : '#FFF1ED',
+                                          color: isDark ? '#FF8A75' : '#C2410C',
+                                          border: isDark ? '1px solid rgba(252, 86, 60, 0.4)' : '1px solid #FECDD3',
+                                          fontSize: '0.64rem'
+                                        }}
+                                      >
+                                        {t('myTasks.next', 'NEXT')}
+                                      </span>
+                                    )}
+                                    {task.type === 'admin-action' ? (
+                                      <span
+                                        className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
+                                        style={{
+                                          backgroundColor: task.action.status === 'Done'
+                                            ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7')
+                                            : task.action.status === 'In Progress'
+                                              ? (isDark ? 'rgba(56, 189, 248, 0.2)' : '#E0F2FE')
+                                              : (isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7'),
+                                          color: task.action.status === 'Done'
+                                            ? (isDark ? '#4ADE80' : '#15803D')
+                                            : task.action.status === 'In Progress'
+                                              ? (isDark ? '#38BDF8' : '#0369A1')
+                                              : (isDark ? '#FBBF24' : '#B45309'),
+                                          border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : 'none',
+                                          fontSize: '0.66rem'
+                                        }}
+                                      >
+                                        {t(task.action.status)}
+                                      </span>
+                                    ) : task.isComplete && (
+                                      <span
+                                        className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
+                                        style={{
+                                          backgroundColor: isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7',
+                                          color: isDark ? '#4ADE80' : '#15803D',
+                                          border: isDark ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid #86EFAC',
+                                          fontSize: '0.66rem'
+                                        }}
+                                      >
+                                        {t('myTasks.done', 'Done')}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="extra-small fw-semibold mb-1" style={{ color: '#FC563C', fontSize: '0.76rem' }}>
+                                  {task.type === 'admin-action' && `${t('myTasks.adminDecision', 'Admin decision')} · `}
+                                  {task.pond.pond_name || task.pond.name || `${t('myTasks.pond', 'Pond')} #${task.pond.id}`}
+                                  {task.slot ? ` · ${task.slot}` : ''}
+                                  {task.isCatchUp && (
                                     <span
-                                      className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
-                                      style={{
-                                        backgroundColor: isDark ? 'rgba(252, 86, 60, 0.22)' : '#FFF1ED',
-                                        color: isDark ? '#FF8A75' : '#C2410C',
-                                        border: isDark ? '1px solid rgba(252, 86, 60, 0.4)' : '1px solid #FECDD3',
-                                        fontSize: '0.64rem'
-                                      }}
+                                      className="badge rounded-pill extra-small ms-1.5 fw-bold"
+                                      style={{ backgroundColor: '#FEE2E2', color: '#DC2626', border: '1px solid #FCA5A5' }}
                                     >
-                                      {t('myTasks.next', 'NEXT')}
-                                    </span>
-                                  )}
-                                  {task.type === 'admin-action' ? (
-                                    <span
-                                      className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
-                                      style={{
-                                        backgroundColor: task.action.status === 'Done'
-                                          ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7')
-                                          : task.action.status === 'In Progress'
-                                            ? (isDark ? 'rgba(56, 189, 248, 0.2)' : '#E0F2FE')
-                                            : (isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7'),
-                                        color: task.action.status === 'Done'
-                                          ? (isDark ? '#4ADE80' : '#15803D')
-                                          : task.action.status === 'In Progress'
-                                            ? (isDark ? '#38BDF8' : '#0369A1')
-                                            : (isDark ? '#FBBF24' : '#B45309'),
-                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : 'none',
-                                        fontSize: '0.66rem'
-                                      }}
-                                    >
-                                      {t(task.action.status)}
-                                    </span>
-                                  ) : task.isComplete && (
-                                    <span
-                                      className="badge rounded-pill extra-small fw-bold px-2 py-0.5"
-                                      style={{
-                                        backgroundColor: isDark ? 'rgba(34, 197, 94, 0.2)' : '#DCFCE7',
-                                        color: isDark ? '#4ADE80' : '#15803D',
-                                        border: isDark ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid #86EFAC',
-                                        fontSize: '0.66rem'
-                                      }}
-                                    >
-                                      {t('myTasks.done', 'Done')}
+                                      Catch-Up ({task.missedDate})
                                     </span>
                                   )}
                                 </div>
+                                <p className="extra-small mb-0" style={{ color: isDark ? '#CBD5E1' : '#64748B', fontSize: '0.75rem', lineHeight: 1.4 }}>{task.detail}</p>
                               </div>
+                            </div>
 
-                              <div className="extra-small fw-semibold mb-1" style={{ color: '#FC563C', fontSize: '0.76rem' }}>
-                                {task.type === 'admin-action' && `${t('myTasks.adminDecision', 'Admin decision')} · `}
-                                {task.pond.pond_name || task.pond.name || `${t('myTasks.pond', 'Pond')} #${task.pond.id}`}
-                                {task.slot ? ` · ${task.slot}` : ''}
-                                {task.isCatchUp && (
-                                  <span
-                                    className="badge rounded-pill extra-small ms-1.5 fw-bold"
-                                    style={{ backgroundColor: '#FEE2E2', color: '#DC2626', border: '1px solid #FCA5A5' }}
-                                  >
-                                    Catch-Up ({task.missedDate})
-                                  </span>
-                                )}
-                              </div>
-                              <p className="extra-small mb-0" style={{ color: isDark ? '#CBD5E1' : '#64748B', fontSize: '0.75rem', lineHeight: 1.4 }}>{task.detail}</p>
+                            {/* Dedicated Action Button Row */}
+                            <div className="d-flex justify-content-end align-items-center gap-2 pt-2 border-top mt-2" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9' }}>
+                              {task.type === 'admin-action' ? (
+                                <div className="d-flex gap-1.5 flex-wrap w-100 justify-content-end">
+                                  {task.action.status !== 'In Progress' && !task.isComplete && (
+                                    <button
+                                      type="button"
+                                      className={isNext ? 'btn btn-tri-orange btn-sm extra-small fw-bold px-3 py-1' : 'btn btn-outline-primary btn-sm extra-small fw-semibold px-3 py-1'}
+                                      disabled={updatingActionId === task.action.id}
+                                      onClick={() => updateAdminAction(task, 'In Progress')}
+                                    >
+                                      {updatingActionId === task.action.id ? <FaSpinner className="fa-spin me-1" size={10} /> : <FaPlay className="me-1" size={9} />}
+                                      {t('myTasks.doingNow', 'Doing now')}
+                                    </button>
+                                  )}
+                                  {!task.isComplete && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-success btn-sm extra-small fw-bold px-3 py-1"
+                                      disabled={updatingActionId === task.action.id}
+                                      onClick={() => updateAdminAction(task, 'Done')}
+                                    >
+                                      {updatingActionId === task.action.id ? <FaSpinner className="fa-spin me-1" size={10} /> : <FaCheckCircle className="me-1" size={10} />}
+                                      {t('myTasks.markDone', 'Mark done')}
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={
+                                    task.isComplete
+                                      ? 'btn btn-outline-secondary btn-sm extra-small fw-semibold px-3 py-1'
+                                      : task.isLocked
+                                        ? 'btn btn-danger btn-sm extra-small fw-bold px-3 py-1 shadow-xs'
+                                        : isNext
+                                          ? 'btn btn-tri-orange btn-sm extra-small fw-bold px-3 py-1'
+                                          : 'btn btn-outline-secondary btn-sm extra-small fw-semibold px-3 py-1'
+                                  }
+                                  onClick={() => {
+                                    if (task.type === 'water') {
+                                      setActiveActivityTab('waterQuality');
+                                      setOcrTargetPondId(String(task.pond.id));
+                                      setIsOcrModalOpen(true);
+                                      return;
+                                    }
+                                    if (task.type === 'feeding' && !task.isComplete) {
+                                      navigate('/caretaker/my-pond', {
+                                        state: {
+                                          feedingTask: {
+                                            pondId: task.pond.id,
+                                            slot: task.slot,
+                                            targetDate: task.missedDate,
+                                          },
+                                        },
+                                      });
+                                      return;
+                                    }
+                                    navigate(task.type === 'feeding' ? '/caretaker/feeding-history' : task.route);
+                                  }}
+                                >
+                                  {task.isComplete
+                                    ? t('myTasks.view', 'View')
+                                    : task.isLocked
+                                      ? (
+                                        <>
+                                          <FaLock className="me-1" size={9} /> Catch Up
+                                        </>
+                                      )
+                                      : t('myTasks.proceed', 'Proceed')}
+                                </button>
+                              )}
                             </div>
                           </div>
-
-                          {/* Dedicated Action Button Row */}
-                          <div className="d-flex justify-content-end align-items-center gap-2 pt-2 border-top mt-2" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9' }}>
-                            {task.type === 'admin-action' ? (
-                              <div className="d-flex gap-1.5 flex-wrap w-100 justify-content-end">
-                                {task.action.status !== 'In Progress' && !task.isComplete && (
-                                  <button
-                                    type="button"
-                                    className={isNext ? 'btn btn-tri-orange btn-sm extra-small fw-bold px-3 py-1' : 'btn btn-outline-primary btn-sm extra-small fw-semibold px-3 py-1'}
-                                    disabled={updatingActionId === task.action.id}
-                                    onClick={() => updateAdminAction(task, 'In Progress')}
-                                  >
-                                    {updatingActionId === task.action.id ? <FaSpinner className="fa-spin me-1" size={10} /> : <FaPlay className="me-1" size={9} />}
-                                    {t('myTasks.doingNow', 'Doing now')}
-                                  </button>
-                                )}
-                                {!task.isComplete && (
-                                  <button
-                                    type="button"
-                                    className="btn btn-success btn-sm extra-small fw-bold px-3 py-1"
-                                    disabled={updatingActionId === task.action.id}
-                                    onClick={() => updateAdminAction(task, 'Done')}
-                                  >
-                                    {updatingActionId === task.action.id ? <FaSpinner className="fa-spin me-1" size={10} /> : <FaCheckCircle className="me-1" size={10} />}
-                                    {t('myTasks.markDone', 'Mark done')}
-                                  </button>
-                                )}
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                className={
-                                  task.isComplete
-                                    ? 'btn btn-outline-secondary btn-sm extra-small fw-semibold px-3 py-1'
-                                    : task.isLocked
-                                      ? 'btn btn-danger btn-sm extra-small fw-bold px-3 py-1 shadow-xs'
-                                      : isNext
-                                        ? 'btn btn-tri-orange btn-sm extra-small fw-bold px-3 py-1'
-                                        : 'btn btn-outline-secondary btn-sm extra-small fw-semibold px-3 py-1'
-                                }
-                                onClick={() => {
-                                  if (task.type === 'water') {
-                                    setActiveActivityTab('waterQuality');
-                                    setOcrTargetPondId(String(task.pond.id));
-                                    setIsOcrModalOpen(true);
-                                    return;
-                                  }
-                                  if (task.type === 'feeding' && !task.isComplete) {
-                                    navigate('/caretaker/my-pond', {
-                                      state: {
-                                        feedingTask: {
-                                          pondId: task.pond.id,
-                                          slot: task.slot,
-                                          targetDate: task.missedDate,
-                                        },
-                                      },
-                                    });
-                                    return;
-                                  }
-                                  navigate(task.type === 'feeding' ? '/caretaker/feeding-history' : task.route);
-                                }}
-                              >
-                                {task.isComplete
-                                  ? t('myTasks.view', 'View')
-                                  : task.isLocked
-                                    ? (
-                                      <>
-                                        <FaLock className="me-1" size={9} /> Catch Up
-                                      </>
-                                    )
-                                    : t('myTasks.proceed', 'Proceed')}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  }))}
+                        </article>
+                      );
+                    }))}
                 </div>
               )}
             </div>

@@ -113,6 +113,25 @@ function syncPondFeedTotals($conn, $pondId) {
             WHERE id = :p3
         ");
         $syncStmt->execute([':p1' => $pondId, ':p2' => $pondId, ':p3' => $pondId]);
+
+        // Auto-transition operational_status to 'Ready to Harvest' if criteria (>=15,000 kg feed & >=23.0 g ABW) met
+        $pCheck = $conn->prepare('SELECT total_feed_kg, shrimp_weight_g, operational_status FROM ponds WHERE id = :p LIMIT 1');
+        $pCheck->execute([':p' => $pondId]);
+        $pRow = $pCheck->fetch(PDO::FETCH_ASSOC);
+        if ($pRow) {
+            $abw = (float)($pRow['shrimp_weight_g'] ?? 0);
+            try {
+                $wqStmt = $conn->prepare('SELECT shrimp_weight_g FROM water_quality_records WHERE pond_id = :p AND shrimp_weight_g > 0 ORDER BY record_date DESC, id DESC LIMIT 1');
+                $wqStmt->execute([':p' => $pondId]);
+                $wqAbw = $wqStmt->fetchColumn();
+                if ($wqAbw !== false && (float)$wqAbw > 0) $abw = (float)$wqAbw;
+            } catch (Throwable $ignored) {}
+
+            $opLower = strtolower(trim((string)($pRow['operational_status'] ?? '')));
+            if ((float)($pRow['total_feed_kg'] ?? 0) >= 15000.0 && $abw >= 23.0 && !in_array($opLower, ['harvesting in progress', 'recently harvested', 'harvested'], true)) {
+                $conn->prepare("UPDATE ponds SET operational_status = 'Ready to Harvest' WHERE id = :p")->execute([':p' => $pondId]);
+            }
+        }
     } catch (Throwable $e) {}
 }
 
@@ -269,10 +288,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' || $_SERVER['REQUEST_METHOD'] === 'PUT
             if ($pondRow) {
                 $opLower = strtolower(trim((string)($pondRow['operational_status'] ?? '')));
                 $stLower = strtolower(trim((string)($pondRow['status'] ?? '')));
-                $isReadyByMetrics = ((float)($pondRow['total_feed_kg'] ?? 0) >= 15000.0 && (float)($pondRow['shrimp_weight_g'] ?? 0) >= 23.0);
+
+                // Compute live feed sum & latest ABW so stale cached columns never bypass the lock
+                $liveFeedKg = (float)($pondRow['total_feed_kg'] ?? 0);
+                try {
+                    $sumStmt = $conn->prepare('SELECT COALESCE(SUM(amount_kg), 0) FROM feeding_records WHERE pond_id = :p');
+                    $sumStmt->execute([':p' => $pondId]);
+                    $liveFeedKg = max($liveFeedKg, (float)$sumStmt->fetchColumn());
+                } catch (Throwable $ignored) {}
+
+                $liveAbw = (float)($pondRow['shrimp_weight_g'] ?? 0);
+                try {
+                    $wqStmt = $conn->prepare('SELECT shrimp_weight_g FROM water_quality_records WHERE pond_id = :p AND shrimp_weight_g > 0 ORDER BY record_date DESC, id DESC LIMIT 1');
+                    $wqStmt->execute([':p' => $pondId]);
+                    $wqVal = $wqStmt->fetchColumn();
+                    if ($wqVal !== false && (float)$wqVal > 0) $liveAbw = (float)$wqVal;
+                } catch (Throwable $ignored) {}
+
+                $predReady = false;
+                try {
+                    $hpStmt = $conn->prepare('SELECT readiness_status, average_weight FROM harvest_predictions WHERE pond_id = :p ORDER BY updated_at DESC, id DESC LIMIT 1');
+                    $hpStmt->execute([':p' => $pondId]);
+                    $hpRow = $hpStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($hpRow) {
+                        if (strtolower(trim((string)($hpRow['readiness_status'] ?? ''))) === 'ready to harvest') {
+                            $predReady = true;
+                        }
+                        if ((float)($hpRow['average_weight'] ?? 0) > 0 && $liveAbw <= 0) {
+                            $liveAbw = (float)$hpRow['average_weight'];
+                        }
+                    }
+                } catch (Throwable $ignored) {}
+
+                $isReadyByMetrics = ($liveFeedKg >= 15000.0 && $liveAbw >= 23.0);
                 if (
                     in_array($opLower, ['ready to harvest', 'ready for harvest', 'harvesting in progress', 'recently harvested'], true) ||
                     in_array($stLower, ['ready to harvest', 'harvested'], true) ||
+                    $predReady ||
                     $isReadyByMetrics
                 ) {
                     http_response_code(400);

@@ -185,3 +185,43 @@ export function playNotificationSound() {
     }
   } catch (e) {}
 }
+
+/**
+ * Distinct 3-pulse feeding alarm tone for due feeding tasks.
+ */
+export function playFeedingAlarmSound() {
+  if (typeof window === 'undefined') return false;
+  unlockAudio();
+
+  try {
+    const ctx = getSharedAudioContext();
+    if (ctx) {
+      const fireBeeps = () => {
+        const now = ctx.currentTime;
+        [0, 0.34, 0.68].forEach((offset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now + offset);
+          osc.frequency.setValueAtTime(1046.5, now + offset + 0.12);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.55, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.28);
+        });
+      };
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(fireBeeps).catch(() => {});
+      }
+      fireBeeps();
+    }
+  } catch (e) {}
+
+  // Fallback chime channel for mobile/restricted environments
+  playNotificationSound();
+  return true;
+}

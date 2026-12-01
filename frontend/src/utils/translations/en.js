@@ -112,7 +112,7 @@ export const en = {
   'landing.accuracyRate': 'Detection Accuracy',
   'landing.realTimeAlerts': 'Real-Time Alert Dispatch',
   'landing.automatedTracking': 'Automated Feed Tracking',
-  
+
   // Landing - Problem & Solution
   'landing.probSolBadge': 'AQUACULTURE INNOVATION',
   'landing.probSolTitle': 'Addressing the Critical Challenges in Shrimp Cultivation',
@@ -398,7 +398,7 @@ export const en = {
   'diseaseScan.bulkReport.wssvTitle': 'Review WSSV Scan Reports',
   'diseaseScan.bulkReport.healthyTitle': 'Review Healthy Shrimp Scan Reports',
   'diseaseScan.bulkReport.allTitle': 'Review Today’s Shrimp Scan Reports',
-  'diseaseScan.bulkReport.subtitle': 'Each numbered scan will be submitted as a separate report with its saved image.',
+  'diseaseScan.bulkReport.subtitle': 'Each numbered sample will be submitted as a separate report.',
   'diseaseScan.bulkReport.scanCount': '{count} shrimp scan(s) selected',
   'diseaseScan.bulkReport.eachReported': 'One report per scan',
   'diseaseScan.bulkReport.scanNumber': 'Sample',

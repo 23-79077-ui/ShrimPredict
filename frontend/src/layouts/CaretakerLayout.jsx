@@ -21,7 +21,7 @@ import { getEffectiveTheme, getThemePreference, setManualTheme, resetThemeToAuto
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
 import CaretakerAssistantChatHead from '../components/CaretakerAssistantChatHead';
-import { playNotificationSound, unlockAudio, initAudioUnlock } from '../utils/audioChime';
+import { playNotificationSound, playFeedingAlarmSound, unlockAudio, initAudioUnlock } from '../utils/audioChime';
 import { CHIME_DATA_URI } from '../utils/chimeBase64';
 
 // Minimalist vector icons for the Floating Top Dock Tabs
@@ -278,6 +278,7 @@ export default function CaretakerLayout() {
           tag: e.detail.tag || 'Dispatched to Admin',
           action_type: e.detail.action_type || 'report_submitted',
           pond_name: e.detail.pond_name || '',
+          slot: e.detail.slot || '',
         });
         setIsAlertDismissing(false);
         playNotificationSound();
@@ -320,58 +321,71 @@ export default function CaretakerLayout() {
         const nowHour = now.getHours();
         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-        // Find the latest scheduled slot that has already arrived today
+        // Find all scheduled slots whose due time has arrived today
         const dueSlots = FEEDING_SCHEDULE.filter((s) => nowHour >= s.hour);
         if (dueSlots.length === 0) return;
 
         const [pondsRes, feedRes] = await Promise.all([
-          api.get('/ponds.php'),
-          api.get('/feeding_records.php'),
+          api.get('/caretaker_ponds.php', { params: { user_id: user.id } }).catch(() => api.get('/ponds.php')),
+          api.get('/feeding_records.php', {
+            params: { user_id: user.id, recorded_by_name: user.full_name || '' },
+          }),
         ]);
 
         const pondsList = Array.isArray(pondsRes.data?.ponds) ? pondsRes.data.ponds : [];
-        const recordsList = Array.isArray(feedRes.data?.records) ? feedRes.data.records : [];
+        const recordsList = Array.isArray(feedRes.data)
+          ? feedRes.data
+          : (Array.isArray(feedRes.data?.records) ? feedRes.data.records : []);
 
         const caretakerName = String(user?.full_name || user?.username || '').trim().toLowerCase();
         const myActivePonds = pondsList.filter((p) => {
           const op = String(p.operational_status || '').toLowerCase();
           const st = String(p.harvest_readiness_status || '').toLowerCase();
           if (op.includes('harvest') || op === 'resting' || st === 'ready to harvest') return false;
-          if (!caretakerName) return true;
+          if (!caretakerName || pondsRes.data?.ponds?.length) return true;
           const assigned = String(p.assigned_caretaker_name || '').trim().toLowerCase();
           return !assigned || assigned === caretakerName;
         });
 
         if (myActivePonds.length === 0) return;
 
-        const latestDue = dueSlots[dueSlots.length - 1];
-        const pondsNeedingFeed = myActivePonds.filter((pond) => {
-          const loggedToday = new Set(
-            recordsList
-              .filter((r) => String(r.pond_id) === String(pond.id) && String(r.record_date || r.created_at || '').slice(0, 10) === todayStr)
-              .map((r) => normSlot(r.feeding_time))
-          );
-          return !loggedToday.has(normSlot(latestDue.slot));
-        });
+        // Check earliest currently due slot today that still has unlogged ponds
+        let activeDueSlot = null;
+        let pondsNeedingFeed = [];
+        for (const candidate of dueSlots) {
+          const pending = myActivePonds.filter((pond) => {
+            const loggedToday = new Set(
+              recordsList
+                .filter((r) => String(r.pond_id) === String(pond.id) && String(r.record_date || r.created_at || '').slice(0, 10) === todayStr)
+                .map((r) => normSlot(r.feeding_time))
+            );
+            return !loggedToday.has(normSlot(candidate.slot));
+          });
+          if (pending.length > 0) {
+            activeDueSlot = candidate;
+            pondsNeedingFeed = pending;
+          }
+        }
 
-        if (pondsNeedingFeed.length === 0) return;
+        if (!activeDueSlot || pondsNeedingFeed.length === 0) return;
 
-        const chimeKey = `shrim_feeding_task_chimed_${user.id}_${todayStr}_${latestDue.slot}`;
+        const chimeKey = `shrim_feeding_task_chimed_${user.id}_${todayStr}_${activeDueSlot.slot}`;
         if (localStorage.getItem(chimeKey)) return;
         localStorage.setItem(chimeKey, '1');
 
         const soundPref = localStorage.getItem('caretaker_sound_alerts');
         if (soundPref !== 'OFF') {
-          playNotificationSound();
+          playFeedingAlarmSound();
         }
 
         const pondNames = pondsNeedingFeed.map((p) => p.pond_name || `Pond #${p.id}`).slice(0, 3).join(', ');
         window.dispatchEvent(new CustomEvent('shrim-show-live-alert', {
           detail: {
-            title: `Feeding Task Due (${latestDue.slot})`,
+            title: `Feeding Alarm: ${activeDueSlot.slot} Due`,
             tag: `Pending: ${pondNames}`,
             action_type: 'feeding_reminder',
             pond_name: pondNames,
+            slot: activeDueSlot.slot,
           },
         }));
       } catch {
@@ -1067,8 +1081,10 @@ export default function CaretakerLayout() {
                   <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
                     <h6 className="fw-bold mb-0 text-dark" style={{ fontSize: '0.98rem', letterSpacing: '-0.01em' }}>
                       {activeLiveAlert.action_type === 'harvest_ready'
-                        ? `Ready for Harvest : ${activeLiveAlert.pond_name || 'Pond A1'}`
-                        : (activeLiveAlert.title || 'Ready for Harvest : Pond A1')}
+                        ? `${t('Ready for Harvest')} : ${activeLiveAlert.pond_name || 'Pond A1'}`
+                        : activeLiveAlert.action_type === 'feeding_reminder' && activeLiveAlert.slot
+                          ? `${t('Feeding Alarm')}: ${activeLiveAlert.slot} (${t('Due')})`
+                          : (activeLiveAlert.title ? t(activeLiveAlert.title) : `${t('Ready for Harvest')} : Pond A1`)}
                     </h6>
                     <span
                       className="badge rounded-pill extra-small fw-semibold"
@@ -1081,7 +1097,11 @@ export default function CaretakerLayout() {
                         letterSpacing: '0.01em',
                       }}
                     >
-                      {activeLiveAlert.tag || 'From Admin'}
+                      {activeLiveAlert.action_type === 'feeding_reminder' && activeLiveAlert.pond_name
+                        ? `${t('Pending')}: ${activeLiveAlert.pond_name}`
+                        : activeLiveAlert.tag
+                          ? t(activeLiveAlert.tag)
+                          : t('From Admin')}
                     </span>
                   </div>
                 </div>
@@ -1104,6 +1124,8 @@ export default function CaretakerLayout() {
                       handleDismissAlert(activeLiveAlert?.id);
                       if (activeLiveAlert.action_type === 'report_submitted') {
                         navigate('/caretaker/reports');
+                      } else if (activeLiveAlert.action_type === 'feeding_reminder') {
+                        navigate('/caretaker/my-pond');
                       } else {
                         navigate('/caretaker/notifications');
                       }
@@ -1111,6 +1133,8 @@ export default function CaretakerLayout() {
                   >
                     {activeLiveAlert.action_type === 'report_submitted'
                       ? t('View Reports')
+                      : activeLiveAlert.action_type === 'feeding_reminder'
+                      ? t('Go to Feeding')
                       : activeLiveAlert.action_type === 'harvest_ready'
                       ? t('View & Acknowledge')
                       : t('View Notification')} →
@@ -1120,7 +1144,7 @@ export default function CaretakerLayout() {
                     className="btn btn-sm btn-close p-1 opacity-60 hover-opacity-100 ms-1"
                     style={{ fontSize: '0.65rem' }}
                     onClick={() => handleDismissAlert(activeLiveAlert?.id)}
-                    aria-label="Close"
+                    aria-label={t('Close')}
                   />
                 </div>
               </div>
