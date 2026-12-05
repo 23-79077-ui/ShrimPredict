@@ -377,7 +377,7 @@ export default function FeedingHistoryPage() {
   const caretakerChartData = useMemo(() => {
     const pondName = analyticsPondFilter === 'all'
       ? 'All Assigned Basins'
-      : (activePondForChart?.pond_name || 'Assigned Basin');
+      : (activePondForChart?.pond_name || 'Assigned Pond');
     return {
       labels: cumulativeTrendData.map((d) => d.axisLabel),
       datasets: [
@@ -424,7 +424,7 @@ export default function FeedingHistoryPage() {
             if (!items.length) return '';
             const idx = items[0].dataIndex;
             const d = cumulativeTrendData[idx];
-            const pName = analyticsPondFilter === 'all' ? 'All Basins' : (activePondForChart?.pond_name || 'Assigned Basin');
+            const pName = analyticsPondFilter === 'all' ? 'All Ponds' : (activePondForChart?.pond_name || 'Assigned Pond');
             return `${pName} • ${d ? d.label : items[0].label}${d?.isToday ? ' (TODAY)' : ''}`;
           },
           label: (context) => {
@@ -496,7 +496,7 @@ export default function FeedingHistoryPage() {
           {
             label: analyticsPondFilter === 'all'
               ? 'All Assigned Basins'
-              : (assignedPonds.find((p) => String(p.id) === String(analyticsPondFilter))?.pond_name || 'Selected Basin'),
+              : (assignedPonds.find((p) => String(p.id) === String(analyticsPondFilter))?.pond_name || 'Selected Pond'),
             data: displayData,
             borderColor: '#FC563C',
             backgroundColor: consumptionType === 'bar' ? '#FC563C' : 'rgba(252, 86, 60, 0.08)',
@@ -576,7 +576,7 @@ export default function FeedingHistoryPage() {
         {
           label: analyticsPondFilter === 'all'
             ? 'All Assigned Basins'
-            : (assignedPonds.find((p) => String(p.id) === String(analyticsPondFilter))?.pond_name || 'Selected Basin'),
+            : (assignedPonds.find((p) => String(p.id) === String(analyticsPondFilter))?.pond_name || 'Selected Pond'),
           data: displayData,
           borderColor: '#FC563C',
           backgroundColor: consumptionType === 'bar' ? '#FC563C' : 'rgba(252, 86, 60, 0.08)',
@@ -774,7 +774,7 @@ export default function FeedingHistoryPage() {
     const grams = Math.round(amt * 1000);
 
     if (!pid) {
-      Swal.fire({ icon: 'warning', title: 'Pond Basin Required', text: 'Please select an assigned pond basin.' });
+      Swal.fire({ icon: 'warning', title: 'Pond Required', text: 'Please select an assigned pond.' });
       return;
     }
     if (isNaN(amt) || amt < 0) {

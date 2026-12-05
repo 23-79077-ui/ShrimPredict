@@ -699,7 +699,7 @@ export default function CaretakerDashboard() {
                     fontWeight: 600,
                   }}
                 >
-                  {allPondsHarvesting ? '🌾 Harvest Underway' : t('Active Fleet')}
+                  {allPondsHarvesting ? '🌾 Harvest Underway' : t('Active Ponds')}
                 </span>
               </div>
             </div>

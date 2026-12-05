@@ -341,7 +341,7 @@ export default function DiseaseReportsPage() {
   // Quick Isolate Handler
   const handleQuickIsolate = (report) => {
     Swal.fire({
-      title: 'Isolate Pond Bio-Zone?',
+      title: 'Quarantine This Pond?',
       html: `Isolate pond and close water gates for <strong>${report.pond_name || 'Pond'}</strong>?<br/><span class="text-muted small">Caretaker ${report.caretaker_name || 'Staff'} will receive an urgent alert.</span>`,
       icon: 'warning',
       showCancelButton: true,
@@ -874,7 +874,7 @@ export default function DiseaseReportsPage() {
                             <FaMicroscope size={22} />
                           </div>
                           <strong className="text-white small mb-1">
-                            {selectedReport.disease_name || t('Microscope Telemetry Scan')}
+                            {selectedReport.disease_name || t('Shrimp Scan')}
                           </strong>
                           <span className="text-white text-opacity-75 extra-small" style={{ maxWidth: 280 }}>
                             {t('Scan recorded without photo attachment')}

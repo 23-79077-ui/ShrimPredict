@@ -53,7 +53,7 @@ export default function SettingsDrawer({
     },
     {
       key: 'feeding',
-      label: 'Basin Feeding Defaults',
+      label: 'Pond Feeding Defaults',
       desc: 'Daily target kg & default feeding slots',
       icon: <FaSlidersH size={15} style={{ color: '#10B981' }} />,
       badge: 'SOP'

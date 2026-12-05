@@ -2110,11 +2110,9 @@ export default function DiseaseScanPage() {
 
                   <h6 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
 
-                    <FaCamera style={{ color: '#FC563C' }} /> Live Scanner &amp; Image Ingestion
-
+                    <FaCamera style={{ color: '#FC563C' }} /> Live Scanner &amp; Photo Upload
                   </h6>
-
-                  <small className="text-muted">Target pond for diagnostic logging</small>
+                  <small className="text-muted">Select pond for disease scan</small>
 
                 </div>
 
@@ -3100,15 +3098,10 @@ export default function DiseaseScanPage() {
                         <div className="d-flex align-items-center justify-content-between mb-2.5">
 
                           <h6 className="fw-bold extra-small text-uppercase tracking-wider mb-0" style={{ color: '#FC563C' }}>
-
-                            Class Probability Breakdown
-
+                            Disease Match Breakdown
                           </h6>
-
                           <span className="badge rounded-pill extra-small" style={{ backgroundColor: 'rgba(252, 86, 60, 0.06)', color: '#FC563C' }}>
-
-                            Softmax Output
-
+                            Confidence Score
                           </span>
 
                         </div>
@@ -3217,7 +3210,7 @@ export default function DiseaseScanPage() {
 
             <h5 className="fw-extrabold text-dark mb-1 d-flex align-items-center gap-2">
 
-              <FaHistory style={{ color: '#FC563C' }} /> Detection &amp; Pipeline History
+              <FaHistory style={{ color: '#FC563C' }} /> Scan History
 
             </h5>
 

@@ -316,7 +316,7 @@ export default function CaretakerSettingsPage() {
   const navTabs = [
     { id: 'profile', label: 'Operator Profile', icon: FaUser, desc: 'Personal profile & contact details' },
     { id: 'security', label: 'Account Security', icon: FaLock, desc: 'Password & credential management' },
-    { id: 'pond_preferences', label: 'Basin Feeding Defaults', icon: FaWater, desc: 'Daily target & feeding slot defaults' },
+    { id: 'pond_preferences', label: 'Pond Feeding Defaults', icon: FaWater, desc: 'Daily target & feeding slot defaults' },
     { id: 'notifications', label: 'Alert & Reminder Toggles', icon: FaBell, desc: 'Disease alerts & schedule notices' },
     { id: 'display', label: 'Display & Appearance', icon: FaSlidersH, desc: 'Theme, language & date preferences' },
     { id: 'about', label: 'System Information', icon: FaInfoCircle, desc: 'System build info & operating manual' }
@@ -411,9 +411,8 @@ export default function CaretakerSettingsPage() {
                     <button
                       key={t.id}
                       onClick={() => setActiveTab(t.id)}
-                      className={`settings-nav-item nav-link text-start d-flex align-items-center gap-3 py-2.5 px-3 border-0 rounded-3 transition-all ${
-                        isActive ? 'active shadow-xs' : ''
-                      }`}
+                      className={`settings-nav-item nav-link text-start d-flex align-items-center gap-3 py-2.5 px-3 border-0 rounded-3 transition-all ${isActive ? 'active shadow-xs' : ''
+                        }`}
                       style={{
                         cursor: 'pointer',
                         backgroundColor: isActive ? (isDark ? 'rgba(252, 86, 60, 0.15)' : '#FFF5F3') : 'transparent',
@@ -451,7 +450,7 @@ export default function CaretakerSettingsPage() {
           <div
             className="settings-card bg-white shadow-sm border border-slate-200 rounded-4 overflow-hidden d-flex flex-column caretaker-settings-content-card"
           >
-            
+
             {/* HEADER BANNER (Pinned at top of right card) */}
             <div className="settings-card-header p-4 border-bottom bg-slate-50 d-flex align-items-center justify-content-between flex-wrap gap-3 flex-shrink-0">
               <div className="d-flex align-items-center gap-3">
@@ -1034,11 +1033,10 @@ export default function CaretakerSettingsPage() {
                             <div className="d-flex gap-2">
                               <button
                                 type="button"
-                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${
-                                  displayPreferences.theme === 'Auto'
+                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${displayPreferences.theme === 'Auto'
                                     ? 'btn-primary shadow-xs'
                                     : 'btn-outline-secondary'
-                                }`}
+                                  }`}
                                 onClick={() => {
                                   setDisplayPreferences({ ...displayPreferences, theme: 'Auto' });
                                   resetThemeToAuto();
@@ -1049,11 +1047,10 @@ export default function CaretakerSettingsPage() {
                               </button>
                               <button
                                 type="button"
-                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${
-                                  displayPreferences.theme === 'Light'
+                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${displayPreferences.theme === 'Light'
                                     ? 'btn-primary shadow-xs'
                                     : 'btn-outline-secondary'
-                                }`}
+                                  }`}
                                 onClick={() => {
                                   setDisplayPreferences({ ...displayPreferences, theme: 'Light' });
                                   setManualTheme('light');
@@ -1063,11 +1060,10 @@ export default function CaretakerSettingsPage() {
                               </button>
                               <button
                                 type="button"
-                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${
-                                  displayPreferences.theme === 'Dark'
+                                className={`btn flex-grow-1 rounded-3 p-3 border d-flex align-items-center justify-content-center gap-1.5 fw-semibold ${displayPreferences.theme === 'Dark'
                                     ? 'btn-dark shadow-xs'
                                     : 'btn-outline-secondary'
-                                }`}
+                                  }`}
                                 onClick={() => {
                                   setDisplayPreferences({ ...displayPreferences, theme: 'Dark' });
                                   setManualTheme('dark');

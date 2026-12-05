@@ -1229,7 +1229,7 @@ export default function AdminDashboard() {
   const handleQuickIsolate = (item) => {
     const pondIdentifier = (item.pond || item.pond_name || '').trim();
     Swal.fire({
-      title: 'Isolate Pond Bio-Zone?',
+      title: 'Quarantine This Pond?',
       html: `Close pond gates and stop water intake for <strong>${pondIdentifier}</strong>?`,
       icon: 'warning',
       showCancelButton: true,
@@ -1317,7 +1317,7 @@ export default function AdminDashboard() {
 
       return {
         id: r.id,
-        title: isHealthy ? 'Healthy - No Disease Detected' : (r.disease_name || 'Biosecurity Anomaly'),
+        title: isHealthy ? 'Healthy - No Disease Detected' : (r.disease_name || 'Disease Risk'),
         pond: r.pond_name || `Pond #${r.pond_id || 1}`,
         risk: normalizedRisk,
         status: isHealthy ? 'Nominal' : (r.status || 'Active Notice'),
@@ -2841,7 +2841,7 @@ export default function AdminDashboard() {
                               border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #E2E8F0'
                             }}
                           >
-                            {t('Active Fleet')}
+                            {t('Active Ponds')}
                           </span>
                         </div>
 

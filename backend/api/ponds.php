@@ -262,7 +262,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 $shrimpWeight = ($totalFeed > 0 ? 15.0 : 0.0);
             }
 
-            $feedProgress = $hRow ? (float)$hRow['feed_progress_percentage'] : ($cycleTarget > 0 ? round(($totalFeed / $cycleTarget) * 100, 2) : 0);
+            $feedProgress = min(100.0, $hRow ? (float)$hRow['feed_progress_percentage'] : ($cycleTarget > 0 ? round(($totalFeed / $cycleTarget) * 100, 2) : 0));
 
             // Strict Harvest Readiness Criteria:
             // 1. Feeding consumption target must reach 15,000 kg (feed progress >= 100%)

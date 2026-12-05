@@ -331,7 +331,7 @@ export default function UsersPage() {
           Swal.fire({
             icon: 'success',
             title: 'Caretaker Updated',
-            text: 'Account details and basin assignments updated successfully.',
+            text: 'Account details and pond assignments updated successfully.',
             timer: 1800,
             showConfirmButton: false
           });
@@ -595,7 +595,7 @@ export default function UsersPage() {
             <div className="pt-2">
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-1">
                 <span className="text-secondary small fw-medium">
-                  {t('Basin Supervisors')}
+                  {t('Pond Caretakers')}
                 </span>
                 <span className="badge rounded-pill px-2.5 py-1 extra-small" style={{ backgroundColor: '#FFF7ED', color: '#C2410C', fontWeight: 600 }}>
                   {t('Field Operations')}
@@ -848,7 +848,7 @@ export default function UsersPage() {
                                 type="button"
                                 className="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0 shadow-xs"
                                 style={{ width: 34, height: 34, background: '#F0F9FF', color: '#FC563C', border: '1px solid #BAE6FD' }}
-                                title={t('Inspect Profile & Telemetry Performance')}
+                                title={t('View Profile & Pond Performance')}
                                 onClick={() => setViewingUser(user)}
                               >
                                 <FaEye size={13} />
@@ -859,7 +859,7 @@ export default function UsersPage() {
                                 type="button"
                                 className="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0 shadow-xs"
                                 style={{ width: 34, height: 34, background: '#E9E4E0', color: '#475569', border: '1px solid #E2E8F0' }}
-                                title={t('Edit User Credentials & Basin Assignments')}
+                                title={t('Edit Account & Pond Assignments')}
                                 onClick={() => openEditModal(user)}
                               >
                                 <FaEdit size={13} />
@@ -931,7 +931,7 @@ export default function UsersPage() {
                       {editingUser ? t('Update Caretaker Credentials') : t('Register New Caretaker')}
                     </h5>
                     <p className="text-white text-opacity-75 mb-0 small" style={{ fontSize: '0.8rem' }}>
-                      {t('Assign field basin permissions and configure mobile telemetry credentials.')}
+                      {t('Assign ponds and set up caretaker login access.')}
                     </p>
                   </div>
                 </div>
@@ -1152,7 +1152,7 @@ export default function UsersPage() {
                                       {displayName}
                                     </strong>
                                     <span className="extra-small text-muted" style={{ fontSize: '0.72rem' }}>
-                                      {isAssignedToOther ? `Assigned: ${assignedUserName}` : t('Active Basin')}
+                                      {isAssignedToOther ? `Assigned: ${assignedUserName}` : t('Active Pond')}
                                     </span>
                                   </div>
                                 </div>
@@ -1318,7 +1318,7 @@ export default function UsersPage() {
                   <div className="p-4 rounded-4 bg-light border border-primary border-opacity-25 mb-2">
                     <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                       <h6 className="fw-extrabold text-primary mb-0 d-flex align-items-center gap-2">
-                        <FaChartLine /> {t('Caretaker Telemetry & Performance')}
+                        <FaChartLine /> {t('Caretaker Activity & Performance')}
                       </h6>
                       <span className="text-warning fs-6">
                         <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />

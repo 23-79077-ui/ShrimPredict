@@ -663,7 +663,7 @@ export default function AdminLayout() {
                         {recentNotifs.length === 0 ? (
                           <div className="p-4 text-center text-muted">
                             <FaBell size={24} className="opacity-20 mb-2" />
-                            <p className="mb-0 extra-small">{t('No new incident telemetry alerts.')}</p>
+                            <p className="mb-0 extra-small">{t('No new incident alerts.')}</p>
                           </div>
                         ) : (
                           recentNotifs.map((n) => (
@@ -689,7 +689,7 @@ export default function AdminLayout() {
                                 {n.message}
                               </p>
                               <span className="fw-bold extra-small" style={{ color: '#FC563C', fontSize: '0.72rem' }}>
-                                {t('View Telemetry Details →')}
+                                {t('View Alert Details →')}
                               </span>
                             </div>
                           ))

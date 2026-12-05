@@ -706,7 +706,7 @@ foreach ($feedStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         'adjusted_harvest_kg' => round($adjustedHarvest, 4),
         'predicted_harvest_tons' => round($adjustedHarvest / 1000, 4),
         'average_weight' => round((float)($row['average_weight'] ?? 0), 2),
-        'feed_progress_percentage' => round($progress, 2),
+        'feed_progress_percentage' => round(min(100.0, $progress), 2),
         'feed_progress_visual_percentage' => round(min(100, $progress), 2),
         'remaining_feed_kg' => round($remainingFeed, 2),
         'estimated_days_to_harvest' => $estimatedDaysRemaining,

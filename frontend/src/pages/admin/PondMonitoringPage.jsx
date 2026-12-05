@@ -172,7 +172,7 @@ export default function PondMonitoringPage() {
     const isIso = isPondIsolated(pond);
     const name = pond.pond_name || `Pond #${pond.id}`;
     Swal.fire({
-      title: isIso ? t('De-Isolate Pond?') : t('Isolate Bio-Zone?'),
+      title: isIso ? t('Reopen Pond?') : t('Quarantine Pond?'),
       html: isIso
         ? `Restore normal water flow and gates for <strong>${name}</strong>?`
         : `Close water gates and quarantine <strong>${name}</strong>? Caretaker will receive emergency dispatch.`,
@@ -180,7 +180,7 @@ export default function PondMonitoringPage() {
       showCancelButton: true,
       confirmButtonColor: '#FC563C',
       cancelButtonColor: '#6E7575',
-      confirmButtonText: isIso ? t('Yes, De-Isolate') : t('Yes, Isolate Pond'),
+      confirmButtonText: isIso ? t('Yes, Reopen Pond') : t('Yes, Quarantine Pond'),
       cancelButtonText: t('Cancel')
     }).then((res) => {
       if (res.isConfirmed) {
@@ -1465,7 +1465,7 @@ export default function PondMonitoringPage() {
                       <strong className="small text-dark">{selectedPond.expected_harvest_date || t('Not set')}</strong>
                     </div>
                     <div className="col-12 col-md-6">
-                      <span className="extra-small text-muted d-block">{t('Basin Surface Area')}</span>
+                      <span className="extra-small text-muted d-block">{t('Pond Size')}</span>
                       <span className="small text-dark">{selectedPond.area_sqm || 500} sqm</span>
                     </div>
                     <div className="col-12 col-md-6">

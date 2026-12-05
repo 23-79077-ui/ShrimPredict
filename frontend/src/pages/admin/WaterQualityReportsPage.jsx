@@ -670,7 +670,7 @@ export default function WaterQualityReportsPage() {
             }}
           >
             <span className="pulse-dot-green" />
-            {t('• Telemetry Active')}
+            {t('• Live Data Active')}
           </span>
         </div>
 
@@ -712,7 +712,7 @@ export default function WaterQualityReportsPage() {
               </div>
             </div>
             <div className="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-              <span className="extra-small text-muted">{t('Historical Telemetry')}</span>
+              <span className="extra-small text-muted">{t('Past Water Readings')}</span>
               <span className="badge rounded-pill extra-small px-2 py-0.5 bg-light border text-secondary">
                 {records.length} {t('Logs')}
               </span>
@@ -1203,7 +1203,7 @@ export default function WaterQualityReportsPage() {
           onTabChange={setStatusFilter}
           metaRight={
             <>
-              {t('Standard Telemetry Ranges:')} <strong>DO &gt; 5.0 mg/L • Temp 26-32°C • pH 7.5-8.5</strong>
+              {t('Safe Water Ranges:')} <strong>DO &gt; 5.0 mg/L • Temp 26-32°C • pH 7.5-8.5</strong>
             </>
           }
           filterFields={[

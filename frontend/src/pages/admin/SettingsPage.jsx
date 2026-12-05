@@ -836,7 +836,7 @@ export default function SettingsPage() {
                 <div>
                   <div className="d-flex align-items-center justify-content-between mb-3">
                     <span className="text-secondary extra-small fw-bold text-uppercase tracking-wider">
-                      {t('Basin Capacity')}
+                      {t('Pond Capacity')}
                     </span>
                     <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: 34, height: 34, backgroundColor: '#F1F5F9', color: '#172A39' }}>
                       <FaWater size={15} />
@@ -1664,8 +1664,8 @@ export default function SettingsPage() {
                             <div className="d-flex align-items-center gap-3">
                               <div
                                 className={`p-3 rounded-circle d-flex align-items-center justify-content-center ${systemPreferences.theme === 'Dark'
-                                    ? 'bg-dark text-warning'
-                                    : 'bg-warning bg-opacity-10 text-warning'
+                                  ? 'bg-dark text-warning'
+                                  : 'bg-warning bg-opacity-10 text-warning'
                                   }`}
                                 style={{ width: 48, height: 48 }}
                               >

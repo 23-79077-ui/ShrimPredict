@@ -930,7 +930,7 @@ export default function FeedingPage() {
 
       const cycleTargetKg = item.target_feed_kg >= 1000 ? item.target_feed_kg : 15000.0;
       const abwGrams = Number(originalPond?.shrimp_weight_g || item.shrimp_weight_g || latestRecord?.shrimp_weight_grams || 0);
-      const compliance = Math.round((actualGivenKg / Math.max(1, cycleTargetKg)) * 100);
+      const compliance = Math.min(100, Math.round((actualGivenKg / Math.max(1, cycleTargetKg)) * 100));
 
       // Overfeed rule:
       // 1. As long as 15,000 kg has NOT been reached yet (< 15,000 kg), pond is NOT Overfed ('On Track').
@@ -1324,7 +1324,7 @@ export default function FeedingPage() {
     const totalGiven = pondLogs.reduce((sum, r) => sum + (Number(r.amount_kg) || 0), 0);
     const targetKg = Number(targetPondObj?.cycle_target_feed_kg) >= 1000 ? Number(targetPondObj.cycle_target_feed_kg) : 15000.0;
     const abwGrams = Number(targetPondObj?.shrimp_weight_g || 0);
-    const compliance = Math.round((totalGiven / Math.max(1, targetKg)) * 100);
+    const compliance = Math.min(100, Math.round((totalGiven / Math.max(1, targetKg)) * 100));
 
     const dateLabel =
       dateFilter === 'today'
@@ -1344,8 +1344,8 @@ export default function FeedingPage() {
       getEffectiveTheme() === 'dark';
 
     let statusBadge = isDark
-      ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">On Track (${compliance}%)</span>`
-      : `<span style="background: #ECFDF5; color: #16A34A; border: 1px solid #BBF7D0; font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">On Track (${compliance}%)</span>`;
+      ? `<span style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 800; font-size: 0.92rem; border-radius: 9999px; padding: 0.35rem 0.9rem;">${compliance}%</span>`
+      : `<span style="background: #ECFDF5; color: #16A34A; border: 1px solid #BBF7D0; font-weight: 800; font-size: 0.92rem; border-radius: 9999px; padding: 0.35rem 0.9rem;">${compliance}%</span>`;
     if (pondLogs.length === 0) {
       statusBadge = isDark
         ? `<span style="background: rgba(255, 255, 255, 0.08); color: #CBD5E1; border: 1px solid rgba(255, 255, 255, 0.15); font-weight: 700; font-size: 0.75rem; border-radius: 9999px; padding: 0.3rem 0.8rem;">No Logs Recorded (${dateLabel})</span>`
@@ -1398,7 +1398,7 @@ export default function FeedingPage() {
             <strong style="color: ${cardVal1}; font-size: 1.15rem;">${targetKg.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg</strong>
           </div>
           <div style="padding: 12px; border-radius: 14px; background: ${cardBg2}; border: ${cardBorder2}; text-align: center;">
-            <span style="color: ${cardText2}; font-size: 0.72rem; display: block; font-weight: 700; text-transform: uppercase;">Dispensed Mass</span>
+            <span style="color: ${cardText2}; font-size: 0.72rem; display: block; font-weight: 700; text-transform: uppercase;">Feed Given</span>
             <strong style="color: ${cardText2}; font-size: 1.15rem;">${totalGiven.toFixed(1)} kg</strong>
           </div>
           <div style="padding: 12px; border-radius: 14px; background: ${cardBg3}; border: ${cardBorder3}; text-align: center;">
@@ -1854,7 +1854,7 @@ export default function FeedingPage() {
             <div>
               <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <h5 className="fw-extrabold text-dark mb-0 tracking-tight">{t('Formulation Breakdown')}</h5>
+                  <h5 className="fw-extrabold text-dark mb-0 tracking-tight">{t('Feed Type Breakdown')}</h5>
                   <p className="text-muted mb-0 small" style={{ fontSize: '0.82rem' }}>
                     {t('Distribution by feed classification (kg).')}
                   </p>
@@ -2045,7 +2045,7 @@ export default function FeedingPage() {
                     <th className="px-2 py-2">{t('Feed Type')}</th>
                     <th className="px-2 py-2">{t('Target')}</th>
                     <th className="px-2 py-2">{t('Given / Progress')}</th>
-                    <th className="px-2 py-2">{t('Compliance')}</th>
+                    <th className="px-2 py-2">{t('Feed Progress')}</th>
                     <th className="px-2 py-2">{t('Caretaker')}</th>
                     <th className="pe-2.5 py-2 text-end">{t('Actions')}</th>
                   </tr>
@@ -2128,30 +2128,44 @@ export default function FeedingPage() {
                           </div>
                         </td>
                         <td className="px-2 py-2">
-                          <span
-                            className="badge rounded-pill px-2 py-1 fw-bold extra-small text-truncate d-inline-block"
-                            style={{
-                              maxWidth: '100%',
-                              fontSize: '0.72rem',
-                              background: p.statusBg,
-                              color: p.statusText,
-                              border: `1px solid ${p.statusBorder}`
-                            }}
-                            title={
-                              p.status === 'Overfed'
-                                ? `15,000 kg target reached but ABW is ${p.abw_grams.toFixed(1)} g (< 23.0 g harvest weight)`
-                                : p.status === 'Target Met'
-                                  ? `15,000 kg cycle feed & ${p.abw_grams > 0 ? p.abw_grams.toFixed(1) + ' g' : '23+ g'} harvest weight met`
-                                  : 'Below 15,000 kg cycle target — feeding on track'
-                            }
-                          >
-                            {t(p.status)} ({p.compliance}%)
-                          </span>
-                          {p.abw_grams > 0 && (
-                            <div className="extra-small text-muted font-mono mt-0.5" style={{ fontSize: '0.67rem' }}>
-                              ABW: {p.abw_grams.toFixed(1)} g
-                            </div>
-                          )}
+                          <div className="d-flex flex-column align-items-start gap-0.5">
+                            <span
+                              className="fw-extrabold d-inline-flex align-items-baseline lh-1"
+                              style={{
+                                fontSize: '1.12rem',
+                                letterSpacing: '-0.02em',
+                                color: p.status === 'Pending' ? '#64748B' : p.statusText,
+                              }}
+                              title={
+                                p.status === 'Overfed'
+                                  ? `15,000 kg target reached but ABW is ${p.abw_grams.toFixed(1)} g (< 23.0 g harvest weight)`
+                                  : p.status === 'Target Met'
+                                    ? `15,000 kg cycle feed & ${p.abw_grams > 0 ? p.abw_grams.toFixed(1) + ' g' : '23+ g'} harvest weight met`
+                                    : `${p.compliance}% of 15,000 kg cycle target`
+                              }
+                            >
+                              {p.compliance}%
+                            </span>
+                            {(p.status === 'Overfed' || p.status === 'Target Met' || p.status === 'Pending') && (
+                              <span
+                                className="badge rounded-pill px-2 py-0.5 fw-bold text-truncate d-inline-block"
+                                style={{
+                                  maxWidth: '100%',
+                                  fontSize: '0.67rem',
+                                  background: p.statusBg,
+                                  color: p.statusText,
+                                  border: `1px solid ${p.statusBorder}`
+                                }}
+                              >
+                                {t(p.status)}
+                              </span>
+                            )}
+                            {p.abw_grams > 0 && (
+                              <div className="extra-small text-muted font-mono" style={{ fontSize: '0.67rem' }}>
+                                ABW: {p.abw_grams.toFixed(1)} g
+                              </div>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2">
                           <div className="d-flex align-items-center gap-1.5" title={p.assigned_caretaker}>
@@ -2227,9 +2241,9 @@ export default function FeedingPage() {
                     <th className="ps-2 py-2.5" style={{ minWidth: 95 }}>{t('Time & Date')}</th>
                     <th className="py-2.5" style={{ minWidth: 80 }}>{t('Pond')}</th>
                     <th className="py-2.5" style={{ minWidth: 115 }}>{t('Feed Formulation')}</th>
-                    <th className="py-2.5" style={{ minWidth: 90 }}>{t('Dispensed Mass')}</th>
+                    <th className="py-2.5" style={{ minWidth: 90 }}>{t('Feed Given')}</th>
                     <th className="py-2.5" style={{ minWidth: 110 }}>{t('Vitamins / Additive')}</th>
-                    <th className="py-2.5" style={{ minWidth: 95 }}>{t('Operator')}</th>
+                    <th className="py-2.5" style={{ minWidth: 95 }}>{t('Caretaker')}</th>
                     <th className="pe-2 py-2.5" style={{ minWidth: 135 }}>{t('Remarks & Notes')}</th>
                   </tr>
                 </thead>

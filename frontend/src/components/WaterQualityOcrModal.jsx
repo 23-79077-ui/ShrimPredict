@@ -1720,7 +1720,7 @@ export default function WaterQualityOcrModal({
         const modelName = resData.model || 'Gemini 3.6 Flash';
 
         setScanProgress(85);
-        setScanStatusText('Populating verified telemetry form fields...');
+        setScanStatusText('Filling in the water reading fields...');
 
         // 1. Set clean JSON telemetry result
         const cleanJson = {
@@ -1858,7 +1858,7 @@ export default function WaterQualityOcrModal({
           Swal.fire({
             icon: 'info',
             title: 'Logsheet OCR Mode',
-            text: 'Vision API is currently high demand. You can verify and complete the 4 telemetry fields below.',
+            text: 'Logsheet scanner is busy right now. You can review and fill in the 4 water reading fields below.',
             confirmButtonColor: '#FC563C',
           });
         }
@@ -2108,7 +2108,7 @@ export default function WaterQualityOcrModal({
           icon: 'success',
           title: isUpdate ? 'Logsheet Record Updated!' : isPast ? 'Historical Farm Log Saved!' : 'Pond Water Quality Verified!',
           html: isUpdate
-            ? `Water quality telemetry for <b>${pName}</b> on <b>${recordDate}</b> has been updated.`
+            ? `Water quality readings for <b>${pName}</b> on <b>${recordDate}</b> have been updated.`
             : isPast
             ? `Historical farm logsheet for <b>${pName}</b> on <b>${recordDate}</b> is now recorded.`
             : `<b>${pName}</b> is now unlocked for today's feeding operations and monitoring.`,
