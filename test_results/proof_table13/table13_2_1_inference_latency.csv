@@ -1,0 +1,11 @@
+upload_num,image,http_status,latency_ms,prediction,confidence_pct,success
+1,test_healthy_shrimp.jpg,200,321.19,Healthy,95.24,True
+2,test_wssv_shrimp.jpg,200,232.64,WSSV,99.71,True
+3,test_healthy_shrimp.jpg,200,319.82,Healthy,95.24,True
+4,test_wssv_shrimp.jpg,200,238.69,WSSV,99.71,True
+5,test_healthy_shrimp.jpg,200,342.04,Healthy,95.24,True
+6,test_wssv_shrimp.jpg,200,239.95,WSSV,99.71,True
+7,test_healthy_shrimp.jpg,200,326.28,Healthy,95.24,True
+8,test_wssv_shrimp.jpg,200,226.12,WSSV,99.71,True
+9,test_healthy_shrimp.jpg,200,320.12,Healthy,95.24,True
+10,test_wssv_shrimp.jpg,200,236.84,WSSV,99.71,True

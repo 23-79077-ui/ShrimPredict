@@ -124,6 +124,9 @@ if ($method === 'GET') {
         foreach ($notifications as &$notifRow) {
             if (!empty($notifRow['message'])) {
                 $notifRow['message'] = preg_replace('/\s+using\s+Consensus[^.]*?(?=\s+with\s+\d)/i', '', $notifRow['message']);
+                if (($notifRow['action_type'] ?? '') === 'disease_scan' || stripos((string)($notifRow['title'] ?? ''), 'Disease Scan Submitted') !== false) {
+                    $notifRow['message'] = preg_replace('/\s+with\s+\d+(?:\.\d+)?%\s*confidence\b/i', '', $notifRow['message']);
+                }
             }
         }
         unset($notifRow);

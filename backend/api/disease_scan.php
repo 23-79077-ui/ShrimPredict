@@ -381,7 +381,7 @@ try {
     ]);
 
     $reportId = $conn->lastInsertId();
-    $notifMsg = "{$caretakerName} scanned for disease: {$diseaseName} ({$healthStatus}) with {$confidenceScore}% confidence.";
+    $notifMsg = "{$caretakerName} scanned for disease: {$diseaseName} ({$healthStatus}).";
     createNotification($conn, 'Disease Scan Submitted', $notifMsg, $caretakerName, 'disease_scan', $pondName, $userId, $reportId);
 
     // Trigger real-time alert entry in alerts table when High or Medium risk disease is detected
